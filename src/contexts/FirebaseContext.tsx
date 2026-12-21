@@ -5,8 +5,9 @@ import {
   signInWithPopup,
   signOut,
 } from 'firebase/auth';
-import type { AccessState, RegistrationRecord } from '../types/ecu';
+import type { AccessState, RegistrationRecord, SuperAdminRecord } from '../types/ecu';
 import {
+  canCreateSuperAdminAccounts,
   evaluateWorkspaceAccess,
   isSuperAdminUser,
 } from '../utils/accessControl';
@@ -18,6 +19,10 @@ import {
   submitRegistrationPin,
   subscribeToOwnRegistration,
 } from '../services/registrationService';
+import {
+  subscribeToOwnSuperAdminRecord,
+  syncOrClaimSuperAdminOnSignIn,
+} from '../services/superAdminService';
 
 interface FirebaseContextValue {
   authReady: boolean;
@@ -25,6 +30,8 @@ interface FirebaseContextValue {
   authError: string | null;
   signingIn: boolean;
   isSuperAdmin: boolean;
+  canCreateSuperAdmins: boolean;
+  superAdminRecord: SuperAdminRecord | null;
   registration: RegistrationRecord | null;
   registrationReady: boolean;
   registrationError: string | null;
@@ -47,14 +54,23 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [authError, setAuthError] = useState<string | null>(null);
   const [signingIn, setSigningIn] = useState(false);
 
+  const [superAdminRecord, setSuperAdminRecord] = useState<SuperAdminRecord | null>(null);
   const [registration, setRegistration] = useState<RegistrationRecord | null>(null);
   const [registrationReady, setRegistrationReady] = useState(false);
   const [registrationError, setRegistrationError] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const isSuperAdmin = useMemo(
-    () => Boolean(user && isSuperAdminUser(user.email, user.emailVerified)),
-    [user]
+    () => Boolean(user && isSuperAdminUser(user.email, user.emailVerified, superAdminRecord)),
+    [user, superAdminRecord]
+  );
+
+  const canCreateSuperAdmins = useMemo(
+    () =>
+      Boolean(
+        user && canCreateSuperAdminAccounts(user.email, user.emailVerified, superAdminRecord)
+      ),
+    [user, superAdminRecord]
   );
 
   useEffect(() => {
@@ -64,6 +80,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setRegistrationError(null);
 
       if (!nextUser || !nextUser.emailVerified) {
+        setSuperAdminRecord(null);
         setRegistration(null);
         setRegistrationReady(true);
         return;
@@ -75,6 +92,14 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         await ensureUserProfile(nextUser);
       } catch (err) {
         console.error('Failed to sync user profile:', err);
+      }
+
+      try {
+        const adminRec = await syncOrClaimSuperAdminOnSignIn(nextUser);
+        setSuperAdminRecord(adminRec);
+      } catch (err) {
+        console.error('Super Admin claim/check error:', err);
+        setSuperAdminRecord(null);
       }
 
       try {
@@ -91,12 +116,12 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return unsubscribe;
   }, []);
 
-  // Single lightweight real-time listener on the signed-in user's registration doc for instant unlock
+  // Single lightweight real-time listeners on the signed-in user's registration & superAdmin docs
   useEffect(() => {
     const uid = user?.uid;
     if (!authReady || !uid || !user?.emailVerified) return;
 
-    const unsubscribe = subscribeToOwnRegistration(
+    const unsubReg = subscribeToOwnRegistration(
       uid,
       (record) => {
         if (record) {
@@ -111,7 +136,20 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     );
 
-    return unsubscribe;
+    const unsubAdmin = subscribeToOwnSuperAdminRecord(
+      uid,
+      (record) => {
+        setSuperAdminRecord(record);
+      },
+      (err) => {
+        console.error('Super Admin role listener error:', err);
+      }
+    );
+
+    return () => {
+      unsubReg();
+      unsubAdmin();
+    };
   }, [authReady, user?.uid, user?.emailVerified]);
 
   const accessState = useMemo(
@@ -120,10 +158,11 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         isAuthenticated: Boolean(user),
         emailVerified: Boolean(user?.emailVerified),
         isSuperAdmin,
+        canCreateSuperAdmins,
         registration,
         nowMs,
       }),
-    [user, isSuperAdmin, registration, nowMs]
+    [user, isSuperAdmin, canCreateSuperAdmins, registration, nowMs]
   );
 
   // Tick once per second in React memory ONLY while a trial countdown is active
@@ -154,6 +193,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setAuthError(null);
     try {
       await signOut(auth);
+      setSuperAdminRecord(null);
       setRegistration(null);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Sign-Out failed.';
@@ -165,8 +205,12 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (!user?.uid || !user.emailVerified) return;
     setRegistrationError(null);
     try {
-      const next = await fetchOwnRegistration(user.uid);
-      setRegistration(next);
+      const [nextReg, nextAdmin] = await Promise.all([
+        fetchOwnRegistration(user.uid),
+        syncOrClaimSuperAdminOnSignIn(user),
+      ]);
+      setRegistration(nextReg);
+      setSuperAdminRecord(nextAdmin);
       setNowMs(Date.now());
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Could not refresh approval status.';
@@ -201,6 +245,8 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         authError,
         signingIn,
         isSuperAdmin,
+        canCreateSuperAdmins,
+        superAdminRecord,
         registration,
         registrationReady,
         registrationError,

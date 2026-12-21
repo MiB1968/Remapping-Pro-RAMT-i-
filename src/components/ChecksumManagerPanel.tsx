@@ -39,6 +39,7 @@ interface ChecksumManagerPanelProps {
   onRecordChecksumLog: (entry: Omit<ChecksumLogEntry, 'id' | 'timestamp'>) => Promise<void>;
   onLogAudit: (action: string, detail: string, hash?: string) => void;
   brandSubtitle?: string;
+  embeddedInDrawer?: boolean;
 }
 
 interface ActiveBinaryTarget {
@@ -65,6 +66,7 @@ export function ChecksumManagerPanel({
   onRecordChecksumLog,
   onLogAudit,
   brandSubtitle = 'RAMTi',
+  embeddedInDrawer = false,
 }: ChecksumManagerPanelProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedFileId, setSelectedFileId] = useState<string>('');
@@ -389,7 +391,7 @@ export function ChecksumManagerPanel({
     );
   };
 
-  if (!isOpen) {
+  if (!isOpen && !embeddedInDrawer) {
     return (
       <div className="instrument-panel px-4 py-3 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -416,31 +418,32 @@ export function ChecksumManagerPanel({
   return (
     <section
       aria-label="Checksum Manager"
-      className="instrument-panel overflow-hidden"
+      className={embeddedInDrawer ? 'space-y-4' : 'instrument-panel overflow-hidden'}
     >
-      {/* Header */}
-      <div className="flex items-center justify-between gap-4 px-5 py-3 border-b border-white/10 bg-[#151B25]">
-        <div className="flex items-center gap-3 min-w-0">
-          <ShieldCheck className="w-4 h-4 text-[#C83333] shrink-0" aria-hidden="true" />
-          <div className="min-w-0">
-            <h2 className="font-display text-xs font-bold uppercase tracking-wide text-white leading-tight">
-              Checksum Manager
-            </h2>
-            <p className="text-[10px] font-mono text-[#7C8A9F] leading-tight">{brandSubtitle}</p>
+      {!embeddedInDrawer && (
+        <div className="flex items-center justify-between gap-4 px-5 py-3 border-b border-white/10 bg-[#151B25]">
+          <div className="flex items-center gap-3 min-w-0">
+            <ShieldCheck className="w-4 h-4 text-[#C83333] shrink-0" aria-hidden="true" />
+            <div className="min-w-0">
+              <h2 className="font-display text-xs font-bold uppercase tracking-wide text-white leading-tight">
+                Checksum Manager
+              </h2>
+              <p className="text-[10px] font-mono text-[#7C8A9F] leading-tight">{brandSubtitle}</p>
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={() => onToggleOpen(false)}
+            aria-label="Collapse Checksum Manager"
+            className="instrument-btn-secondary inline-flex items-center justify-center p-1.5 text-[#98A4B8] hover:text-white"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => onToggleOpen(false)}
-          aria-label="Collapse Checksum Manager"
-          className="instrument-btn-secondary inline-flex items-center justify-center p-1.5 text-[#98A4B8] hover:text-white"
-        >
-          <X className="w-3.5 h-3.5" />
-        </button>
-      </div>
+      )}
 
       {/* Body */}
-      <div className="p-5 space-y-4">
+      <div className={embeddedInDrawer ? 'space-y-4' : 'p-5 space-y-4'}>
         {/* Current Modified File Zone */}
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">

@@ -2,6 +2,7 @@ import type {
   AccessState,
   RegistrationRecord,
   RegistrationStatus,
+  SuperAdminRecord,
   TrialStatus,
 } from '../types/ecu';
 
@@ -12,16 +13,69 @@ export const TRIAL_WARNING_THRESHOLD_MS = 5 * 60 * 1000;
 export const PIN_REGEX = /^[0-9]{8}$/;
 export const PIN_LAST4_REGEX = /^[0-9]{4}$/;
 export const SHA256_HEX_REGEX = /^[a-f0-9]{64}$/;
+export const ADMIN_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function normalizeEmail(email: string | null | undefined): string {
   return (email ?? '').trim().toLowerCase();
 }
 
-export function isSuperAdminUser(
+export function isValidAdminEmail(email: string | null | undefined): boolean {
+  const clean = normalizeEmail(email);
+  return clean.length >= 3 && clean.length <= 254 && ADMIN_EMAIL_REGEX.test(clean);
+}
+
+export function isRootSuperAdminEmail(
   email: string | null | undefined,
   emailVerified: boolean | null | undefined
 ): boolean {
   return Boolean(emailVerified) && normalizeEmail(email) === SUPER_ADMIN_EMAIL;
+}
+
+export function isActiveSuperAdminRecord(
+  record: SuperAdminRecord | null | undefined,
+  email: string | null | undefined,
+  emailVerified: boolean | null | undefined
+): boolean {
+  if (!Boolean(emailVerified) || !record) return false;
+  return (
+    record.status === 'active' &&
+    record.role === 'super-admin' &&
+    normalizeEmail(record.email) === normalizeEmail(email)
+  );
+}
+
+export function isSuperAdminUser(
+  email: string | null | undefined,
+  emailVerified: boolean | null | undefined,
+  superAdminRecord?: SuperAdminRecord | null
+): boolean {
+  return (
+    isRootSuperAdminEmail(email, emailVerified) ||
+    isActiveSuperAdminRecord(superAdminRecord, email, emailVerified)
+  );
+}
+
+export function canCreateSuperAdminAccounts(
+  email: string | null | undefined,
+  emailVerified: boolean | null | undefined,
+  superAdminRecord?: SuperAdminRecord | null
+): boolean {
+  if (isRootSuperAdminEmail(email, emailVerified)) return true;
+  return (
+    isActiveSuperAdminRecord(superAdminRecord, email, emailVerified) &&
+    Boolean(superAdminRecord?.canCreateSuperAdmins)
+  );
+}
+
+export async function hashEmailForInviteId(email: string): Promise<string> {
+  const clean = normalizeEmail(email);
+  if (!isValidAdminEmail(clean)) {
+    throw new Error('Enter a valid email address for the Super Admin account.');
+  }
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(clean));
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
 }
 
 export function isValidRegistrationPin(pin: string): boolean {
@@ -127,16 +181,25 @@ export function evaluateWorkspaceAccess(params: {
   isAuthenticated: boolean;
   emailVerified: boolean;
   isSuperAdmin: boolean;
+  canCreateSuperAdmins?: boolean;
   registration: RegistrationRecord | null;
   nowMs: number;
 }): AccessState {
-  const { isAuthenticated, emailVerified, isSuperAdmin, registration, nowMs } = params;
+  const {
+    isAuthenticated,
+    emailVerified,
+    isSuperAdmin,
+    canCreateSuperAdmins = false,
+    registration,
+    nowMs,
+  } = params;
 
   if (!isAuthenticated || !emailVerified) {
     return {
       mode: 'signed-out',
       canAccessWorkstation: false,
       isSuperAdmin: false,
+      canCreateSuperAdmins: false,
       reason: 'unauthenticated',
       trial: computeTrialStatus(null, 0, nowMs),
     };
@@ -147,6 +210,7 @@ export function evaluateWorkspaceAccess(params: {
       mode: 'super-admin',
       canAccessWorkstation: true,
       isSuperAdmin: true,
+      canCreateSuperAdmins: Boolean(canCreateSuperAdmins),
       reason: 'super-admin-bypass',
       trial: computeTrialStatus(null, 0, nowMs),
     };
@@ -157,6 +221,7 @@ export function evaluateWorkspaceAccess(params: {
       mode: 'loading-registration',
       canAccessWorkstation: false,
       isSuperAdmin: false,
+      canCreateSuperAdmins: false,
       reason: 'awaiting-registration-record',
       trial: computeTrialStatus(null, 0, nowMs),
     };
@@ -175,6 +240,7 @@ export function evaluateWorkspaceAccess(params: {
       mode: 'approved',
       canAccessWorkstation: true,
       isSuperAdmin: false,
+      canCreateSuperAdmins: false,
       reason: 'approved-by-admin',
       trial,
     };
@@ -185,6 +251,7 @@ export function evaluateWorkspaceAccess(params: {
       mode: 'gate-rejected',
       canAccessWorkstation: false,
       isSuperAdmin: false,
+      canCreateSuperAdmins: false,
       reason: 'registration-rejected',
       trial,
     };
@@ -195,6 +262,7 @@ export function evaluateWorkspaceAccess(params: {
       mode: 'gate-revoked',
       canAccessWorkstation: false,
       isSuperAdmin: false,
+      canCreateSuperAdmins: false,
       reason: 'access-revoked',
       trial,
     };
@@ -205,6 +273,7 @@ export function evaluateWorkspaceAccess(params: {
       mode: 'trial-active',
       canAccessWorkstation: true,
       isSuperAdmin: false,
+      canCreateSuperAdmins: false,
       reason: status === 'pending' ? 'trial-active-pending-review' : 'trial-active-no-pin',
       trial,
     };
@@ -214,6 +283,7 @@ export function evaluateWorkspaceAccess(params: {
     mode: status === 'pending' ? 'gate-pending' : 'gate-expired',
     canAccessWorkstation: false,
     isSuperAdmin: false,
+    canCreateSuperAdmins: false,
     reason: status === 'pending' ? 'trial-expired-pending-review' : 'trial-expired-needs-pin',
     trial,
   };

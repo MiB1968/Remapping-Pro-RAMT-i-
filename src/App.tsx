@@ -151,6 +151,7 @@ export default function App() {
     authError,
     signingIn,
     isSuperAdmin,
+    canCreateSuperAdmins,
     registration,
     registrationReady,
     registrationError,
@@ -830,7 +831,11 @@ export default function App() {
           </div>
         </header>
 
-        <main className="flex-1 px-4 py-5 lg:px-7 lg:py-6 max-w-[1400px] w-full mx-auto">
+        <main
+          className={`flex-1 px-4 py-5 lg:px-6 lg:py-5 w-full mx-auto ${
+            activeSection === 'mappacks' ? 'max-w-[1680px]' : 'max-w-[1400px]'
+          }`}
+        >
           {accessState.mode === 'trial-active' && accessState.trial.isWarning && (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[2px] border border-amber-500/40 bg-[#17130C] px-4 py-2.5 text-xs text-amber-200">
               <span>
@@ -892,6 +897,9 @@ export default function App() {
                 <MapPackAndChecksumView
                   files={files}
                   mapPacks={mapPacks}
+                  checksumLogs={checksumLogs}
+                  maps={maps}
+                  activeEcu={activeEcu}
                   onSaveMapPack={handleSaveMapPack}
                   onDeleteMapPack={handleDeleteMapPack}
                   onRecordChecksumLog={handleRecordChecksumLog}
@@ -955,7 +963,10 @@ export default function App() {
                 />
               )}
               {activeSection === 'admin' && isSuperAdmin && (
-                <SuperAdminView adminEmail={user.email || ''} />
+                <SuperAdminView
+                  adminEmail={user.email || ''}
+                  canCreateSuperAdmins={canCreateSuperAdmins}
+                />
               )}
             </>
           )}

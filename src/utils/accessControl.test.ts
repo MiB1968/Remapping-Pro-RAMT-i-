@@ -3,17 +3,20 @@ import assert from 'node:assert/strict';
 import {
   ONE_HOUR_MS,
   SUPER_ADMIN_EMAIL,
+  canCreateSuperAdminAccounts,
   computeTrialStatus,
   evaluateWorkspaceAccess,
   formatCountdownMmSs,
   getPinLast4,
+  hashEmailForInviteId,
   hashRegistrationPin,
   isSuperAdminUser,
+  isValidAdminEmail,
   isValidRegistrationPin,
   sanitizePinInput,
   verifyRegistrationPin,
 } from './accessControl';
-import type { RegistrationRecord } from '../types/ecu';
+import type { RegistrationRecord, SuperAdminRecord } from '../types/ecu';
 
 function makeReg(overrides: Partial<RegistrationRecord> = {}): RegistrationRecord {
   return {
@@ -24,6 +27,23 @@ function makeReg(overrides: Partial<RegistrationRecord> = {}): RegistrationRecor
     status: 'trial',
     trialStartedAtMs: 1_000_000,
     extraTrialMs: 0,
+    updatedAtMs: 1_000_000,
+    ...overrides,
+  };
+}
+
+function makeSuperAdmin(overrides: Partial<SuperAdminRecord> = {}): SuperAdminRecord {
+  return {
+    ownerId: 'uid_partner_01',
+    email: 'partner@ramti-lab.com',
+    displayName: 'Partner Admin',
+    workshopName: 'RAMTi Calibration Lab',
+    role: 'super-admin',
+    status: 'active',
+    canCreateSuperAdmins: false,
+    grantedBy: SUPER_ADMIN_EMAIL,
+    grantedByUid: 'uid_root',
+    createdAtMs: 1_000_000,
     updatedAtMs: 1_000_000,
     ...overrides,
   };
@@ -52,12 +72,47 @@ test('UID-salted SHA-256 PIN hashing and verification', async () => {
   assert.equal(await verifyRegistrationPin('uid_alice', 'not-a-pin', hashA), false);
 });
 
-test('Super Admin email check strictly requires verified rubenllego12@gmail.com', () => {
+test('Super Admin email check strictly requires verified root email or active delegated SuperAdminRecord', async () => {
   assert.equal(isSuperAdminUser(SUPER_ADMIN_EMAIL, true), true);
   assert.equal(isSuperAdminUser('  RubenLlego12@Gmail.com ', true), true);
   assert.equal(isSuperAdminUser(SUPER_ADMIN_EMAIL, false), false);
   assert.equal(isSuperAdminUser('other@gmail.com', true), false);
   assert.equal(isSuperAdminUser(null, true), false);
+
+  // Delegated secondary Super Admin without create permission
+  const delegatedNoCreate = makeSuperAdmin({ canCreateSuperAdmins: false });
+  assert.equal(isSuperAdminUser('partner@ramti-lab.com', true, delegatedNoCreate), true);
+  assert.equal(canCreateSuperAdminAccounts('partner@ramti-lab.com', true, delegatedNoCreate), false);
+
+  // Delegated secondary Super Admin WITH canCreateSuperAdmins permission
+  const delegatedCanCreate = makeSuperAdmin({ canCreateSuperAdmins: true });
+  assert.equal(isSuperAdminUser('partner@ramti-lab.com', true, delegatedCanCreate), true);
+  assert.equal(canCreateSuperAdminAccounts('partner@ramti-lab.com', true, delegatedCanCreate), true);
+
+  // Suspended or mismatched email or unverified email cannot hold Super Admin privileges
+  assert.equal(
+    isSuperAdminUser('partner@ramti-lab.com', true, makeSuperAdmin({ status: 'suspended', canCreateSuperAdmins: true })),
+    false
+  );
+  assert.equal(
+    canCreateSuperAdminAccounts('partner@ramti-lab.com', false, delegatedCanCreate),
+    false
+  );
+  assert.equal(
+    isSuperAdminUser('attacker@evil.com', true, delegatedCanCreate),
+    false
+  );
+
+  // Root super admin always holds canCreateSuperAdmins
+  assert.equal(canCreateSuperAdminAccounts(SUPER_ADMIN_EMAIL, true, null), true);
+
+  // Deterministic invite SHA-256 ID helper
+  assert.equal(isValidAdminEmail('partner@ramti-lab.com'), true);
+  assert.equal(isValidAdminEmail('invalid-email'), false);
+  const hash1 = await hashEmailForInviteId('  Partner@RAMTi-Lab.com ');
+  const hash2 = await hashEmailForInviteId('partner@ramti-lab.com');
+  assert.equal(hash1, hash2);
+  assert.match(hash1, /^[a-f0-9]{64}$/);
 });
 
 test('1-hour trial countdown math and warning threshold', () => {

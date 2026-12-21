@@ -319,6 +319,41 @@ export interface AccessState {
   mode: AccessMode;
   canAccessWorkstation: boolean;
   isSuperAdmin: boolean;
+  canCreateSuperAdmins: boolean;
   reason: string;
   trial: TrialStatus;
 }
+
+export type SuperAdminRoleStatus = 'active' | 'suspended';
+export type SuperAdminInviteStatus = 'pending' | 'claimed' | 'revoked';
+
+export interface SuperAdminRecord {
+  ownerId: string;
+  email: string;
+  displayName: string;
+  workshopName: string;
+  role: 'super-admin';
+  status: SuperAdminRoleStatus;
+  canCreateSuperAdmins: boolean;
+  grantedBy: string;
+  grantedByUid: string;
+  inviteId?: string;
+  createdAtMs: number | null;
+  updatedAtMs: number | null;
+}
+
+export interface SuperAdminInviteRecord {
+  inviteId: string;
+  email: string;
+  displayName: string;
+  workshopName: string;
+  status: SuperAdminInviteStatus;
+  canCreateSuperAdmins: boolean;
+  invitedBy: string;
+  invitedByUid: string;
+  claimedUid?: string;
+  claimedAtMs?: number | null;
+  createdAtMs: number | null;
+  updatedAtMs: number | null;
+}
+

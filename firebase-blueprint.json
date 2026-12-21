@@ -285,6 +285,123 @@
         "extraTrialMs",
         "updatedAt"
       ]
+    },
+    "SuperAdmin": {
+      "title": "SuperAdmin",
+      "description": "Authorized Super Admin account record keyed by Firebase Auth UID with explicit permission to create other Super Admin accounts.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the Super Admin user."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "workshopName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["super-admin"] },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "canCreateSuperAdmins": {
+          "type": "boolean",
+          "description": "Whether this Super Admin holds permission to create and manage additional Super Admin accounts."
+        },
+        "grantedBy": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "grantedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "inviteId": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "email",
+        "displayName",
+        "workshopName",
+        "role",
+        "status",
+        "canCreateSuperAdmins",
+        "grantedBy",
+        "grantedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SuperAdminInvite": {
+      "title": "SuperAdminInvite",
+      "description": "Pre-authorized Super Admin invitation keyed by SHA-256 hex digest of normalized lowercase email, atomically claimed on verified Google Sign-In.",
+      "type": "object",
+      "properties": {
+        "inviteId": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "workshopName": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["pending", "claimed", "revoked"] },
+        "canCreateSuperAdmins": { "type": "boolean" },
+        "invitedBy": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "invitedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "claimedUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "claimedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "inviteId",
+        "email",
+        "displayName",
+        "workshopName",
+        "status",
+        "canCreateSuperAdmins",
+        "invitedBy",
+        "invitedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -311,6 +428,14 @@
     "/registrations/{userId}": {
       "schema": { "$ref": "#/entities/Registration" },
       "description": "Access control, 1-hour server-timestamped free trial, and 8-digit PIN registration approval records."
+    },
+    "/superAdmins/{userId}": {
+      "schema": { "$ref": "#/entities/SuperAdmin" },
+      "description": "Authorized Super Admin accounts and canCreateSuperAdmins delegation permissions."
+    },
+    "/superAdminInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/SuperAdminInvite" },
+      "description": "Pre-authorized Super Admin invitations keyed by SHA-256 of normalized lowercase email."
     }
   }
 }
