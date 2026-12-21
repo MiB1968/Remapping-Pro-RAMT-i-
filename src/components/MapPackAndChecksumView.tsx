@@ -37,6 +37,7 @@ import {
 import { computeSha256Hex } from '../utils/binaryAnalyzer';
 import { sendTechnicalReasoning } from '../services/aiService';
 import { ChecksumManagerPanel } from './ChecksumManagerPanel';
+import { InstrumentDrawer } from './InstrumentDrawer';
 
 interface MapPackAndChecksumViewProps {
   files: BinaryFileRecord[];
@@ -91,8 +92,8 @@ export function MapPackAndChecksumView({
   // Checksum dock visibility
   const [checksumOpen, setChecksumOpen] = useState<boolean>(true);
 
-  // Import modal state
-  const [importModalOpen, setImportModalOpen] = useState<boolean>(false);
+  // Import slide-over drawer state
+  const [importDrawerOpen, setImportDrawerOpen] = useState<boolean>(false);
   const [importPreview, setImportPreview] = useState<MapPackParseResult | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const [isDraggingImport, setIsDraggingImport] = useState<boolean>(false);
@@ -214,7 +215,7 @@ export function MapPackAndChecksumView({
       undefined,
       importPreview.pack.sourceSha256
     );
-    setImportModalOpen(false);
+    setImportDrawerOpen(false);
     setImportPreview(null);
     setImportError(null);
   };
@@ -272,28 +273,34 @@ export function MapPackAndChecksumView({
   const isImportedPack = activePack.sourceKind !== 'taxonomy-preview';
 
   return (
-    <div className="space-y-5">
-      {/* Compact Workspace Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+    <div className="space-y-4">
+      {/* Compact Console Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-white/10 pb-3.5">
         <div className="min-w-0">
-          <h1 className="font-display text-2xl font-bold tracking-tight text-white">
+          <div className="text-[11px] font-mono text-[#7C8A9F]">
+            ECU &amp; BINARIES <span className="text-white/20 mx-1">/</span> MAP PACK &amp; CHECKSUM
+          </div>
+          <h1 className="mt-1 font-display text-xl lg:text-2xl font-bold tracking-tight text-[#E8EDF4]">
             Map Pack &amp; Checksum
           </h1>
-          <p className="text-sm text-[#9BA6B8] mt-1">
-            Match ECU/TCU map definitions, import A2L/JSON/CSV packs, and verify binary integrity with OEM safety gating.
-          </p>
         </div>
-        <div className="text-xs font-mono tabular-nums text-[#9BA6B8] whitespace-nowrap shrink-0">
+        <div className="instrument-well px-3 py-1.5 text-xs font-mono tabular-nums text-[#98A4B8] whitespace-nowrap shrink-0">
           {activePack.ecuFamily} · {totals.folderCount} folders · {totals.displayCount} maps
         </div>
       </div>
 
-      {/* Inline Status Summary */}
+      {/* Inline Status Strip */}
       {statusNote && (
-        <div className="rounded-md border border-white/8 bg-[#131820] px-4 py-2.5 text-xs text-[#9BA6B8] flex items-center justify-between gap-3">
+        <div className="instrument-well px-3.5 py-2 text-xs text-[#98A4B8] flex items-center justify-between gap-3">
           <span className="leading-relaxed">
-            <strong className={isImportedPack ? 'text-emerald-300 font-semibold' : 'text-amber-300 font-semibold'}>
-              {isImportedPack ? 'Imported Pack · ' : 'Preview Taxonomy · '}
+            <strong
+              className={
+                isImportedPack
+                  ? 'text-emerald-400 font-mono text-[11px] uppercase'
+                  : 'text-amber-300 font-mono text-[11px] uppercase'
+              }
+            >
+              {isImportedPack ? 'IMPORTED · ' : 'PREVIEW · '}
             </strong>
             {statusNote}
           </span>
@@ -301,7 +308,7 @@ export function MapPackAndChecksumView({
             <button
               type="button"
               onClick={() => setChecksumOpen(true)}
-              className="text-[#E6EBF2] hover:text-white underline whitespace-nowrap shrink-0"
+              className="text-[#E8EDF4] hover:text-white underline whitespace-nowrap shrink-0 font-mono text-[11px]"
             >
               Show Checksum
             </button>
@@ -309,16 +316,15 @@ export function MapPackAndChecksumView({
         </div>
       )}
 
-      {/* Upper 2-Column Workspace (Matches Reference Layout) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        {/* Left Column: Mappack Found + RAMTi Hardware Card + Work Project */}
-        <div className="lg:col-span-5 flex flex-col gap-5 min-w-0">
-          {/* Card 1: Mappack Found */}
-          <section className="rounded-lg border border-white/8 bg-[#131820] flex flex-col overflow-hidden">
-            <div className="p-4 border-b border-white/8 space-y-2.5">
+      {/* Upper 2-Column Workspace */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        {/* Left Column: Mappack Found + RAMTi Hardware Plate + Work Project */}
+        <div className="lg:col-span-5 flex flex-col gap-4 min-w-0">
+          <section className="instrument-panel flex flex-col overflow-hidden">
+            <div className="px-4 py-3 border-b border-white/10 bg-[#151B25] space-y-2">
               <div className="flex items-baseline justify-between gap-3">
-                <h2 className="font-display text-base font-semibold text-white">
-                  Mappack found
+                <h2 className="font-display text-xs font-bold uppercase tracking-wide text-[#E8EDF4]">
+                  Mappack Found
                 </h2>
                 <span
                   className={`font-mono tabular-nums text-xs font-semibold whitespace-nowrap shrink-0 ${
@@ -328,30 +334,30 @@ export function MapPackAndChecksumView({
                   {totals.displayCount} maps
                 </span>
               </div>
-              <p className="text-xs text-[#9BA6B8]">
+              <p className="text-[11px] text-[#98A4B8]">
                 {isImportedPack
                   ? `Imported from ${activePack.sourceFileName || activePack.sourceKind}.`
-                  : 'Only folder names are shown. Import A2L, JSON, or CSV to unlock offsets.'}
+                  : 'Folder names only. Import A2L, JSON, or CSV to unlock offsets.'}
               </p>
               <div className="flex items-center gap-2 pt-0.5">
                 <button
                   type="button"
                   onClick={expandAllLeft}
-                  className="rounded-md bg-[#0C0F14] hover:bg-[#1A212C] border border-white/10 px-3 py-1.5 text-xs font-medium text-[#E6EBF2] transition-colors whitespace-nowrap shrink-0"
+                  className="instrument-btn-secondary px-2.5 py-1 text-[11px] font-medium text-[#E8EDF4] whitespace-nowrap shrink-0"
                 >
                   Expand All
                 </button>
                 <button
                   type="button"
                   onClick={collapseAllLeft}
-                  className="rounded-md bg-[#0C0F14] hover:bg-[#1A212C] border border-white/10 px-3 py-1.5 text-xs font-medium text-[#E6EBF2] transition-colors whitespace-nowrap shrink-0"
+                  className="instrument-btn-secondary px-2.5 py-1 text-[11px] font-medium text-[#E8EDF4] whitespace-nowrap shrink-0"
                 >
                   Collapse All
                 </button>
               </div>
             </div>
 
-            <div className="max-h-[250px] overflow-y-auto divide-y divide-white/5">
+            <div className="max-h-[248px] overflow-y-auto divide-y divide-white/6 bg-[#0D1117]">
               {activePack.folders.map((folder) => {
                 const count = folder.entries.length || folder.previewCount || 0;
                 const expanded = leftExpanded.has(folder.id);
@@ -360,34 +366,34 @@ export function MapPackAndChecksumView({
                     <button
                       type="button"
                       onClick={() => toggleLeftFolder(folder.id)}
-                      className="flex w-full items-center gap-2.5 px-4 py-2 text-left hover:bg-[#1A212C] transition-colors"
+                      className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left hover:bg-[#18202C] transition-colors"
                     >
                       {expanded ? (
-                        <FolderOpen className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+                        <FolderOpen className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
                       ) : (
-                        <Folder className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+                        <Folder className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
                       )}
-                      <span className="text-xs font-medium text-[#E6EBF2] truncate flex-1">
+                      <span className="text-xs font-medium text-[#E8EDF4] truncate flex-1">
                         {folder.name}
                       </span>
-                      <span className="font-mono tabular-nums text-xs text-[#9BA6B8] shrink-0">
+                      <span className="font-mono tabular-nums text-[11px] text-[#7C8A9F] shrink-0">
                         ({count})
                       </span>
                     </button>
                     {expanded && (
-                      <div className="bg-[#0C0F14]/70 px-4 py-2 text-[11px] text-[#9BA6B8]">
+                      <div className="bg-[#080B0F] px-4 py-2 text-[11px] text-[#98A4B8] border-t border-white/6">
                         {folder.entries.length > 0 ? (
                           <ul className="space-y-1">
                             {folder.entries.slice(0, 6).map((e) => (
                               <li key={e.id} className="flex items-center justify-between gap-2">
-                                <span className="truncate text-[#E6EBF2]">{e.name}</span>
-                                <span className="font-mono tabular-nums text-[#6C788B] shrink-0">
+                                <span className="truncate text-[#E8EDF4]">{e.name}</span>
+                                <span className="font-mono tabular-nums text-[#647185] shrink-0">
                                   {e.addressHex || 'no addr'}
                                 </span>
                               </li>
                             ))}
                             {folder.entries.length > 6 && (
-                              <li className="text-[#6C788B]">
+                              <li className="text-[#647185]">
                                 +{folder.entries.length - 6} more in Available Maps
                               </li>
                             )}
@@ -403,53 +409,55 @@ export function MapPackAndChecksumView({
             </div>
           </section>
 
-          {/* Card 2: RAMTi Hardware Identity Visual */}
-          <div className="relative rounded-lg border border-white/8 bg-[#131820] overflow-hidden min-h-[112px] flex items-center">
+          {/* RAMTi Hardware Identity Plate */}
+          <div className="relative instrument-panel overflow-hidden min-h-[96px] flex items-center">
             <img
               src={HARDWARE_BANNER}
               alt="Automotive ECU circuit board macro"
               referrerPolicy="no-referrer"
-              className="absolute inset-0 w-full h-full object-cover"
+              className="absolute inset-0 w-full h-full object-cover opacity-55"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0C0F14]/92 via-[#0C0F14]/78 to-[#0C0F14]/45" />
-            <div className="relative z-10 flex items-center gap-3.5 px-5 py-4">
+            <div className="absolute inset-0 bg-gradient-to-r from-[#080B0F]/95 via-[#080B0F]/82 to-[#080B0F]/50" />
+            <div className="relative z-10 flex items-center gap-3 px-4 py-3">
               <img
                 src={brandLogoSrc}
                 alt="RAMTi Trademark Emblem"
                 referrerPolicy="no-referrer"
-                className="w-11 h-11 rounded object-cover bg-[#0C0F14] shrink-0 border border-white/10"
+                className="w-10 h-10 rounded-[2px] object-cover bg-[#080B0F] shrink-0 border border-white/15"
               />
               <div className="min-w-0">
-                <p className="font-display text-base font-bold tracking-tight text-white">
+                <p className="font-display text-sm font-bold tracking-tight text-white">
                   RAMTi Calibration Editor
                 </p>
-                <p className="text-xs text-[#9BA6B8]">
-                  Traceable definitions · Offline-first binary integrity
+                <p className="text-[11px] font-mono text-[#98A4B8]">
+                  Traceable definitions · Offline binary integrity
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Card 3: Work Project */}
-          <section className="rounded-lg border border-white/8 bg-[#131820] p-4 space-y-3.5 mt-auto">
-            <div className="flex items-center gap-2 text-sm font-semibold text-white">
-              <Briefcase className="w-4 h-4 text-[#C83333] shrink-0" aria-hidden="true" />
-              <h2 className="font-display">Work Project</h2>
+          {/* Work Project Control Panel */}
+          <section className="instrument-panel p-4 space-y-3 mt-auto">
+            <div className="flex items-center gap-2 border-b border-white/8 pb-2.5">
+              <Briefcase className="w-3.5 h-3.5 text-[#C83333] shrink-0" aria-hidden="true" />
+              <h2 className="font-display text-xs font-bold uppercase tracking-wide text-[#E8EDF4]">
+                Work Project
+              </h2>
             </div>
 
             <div className="space-y-1.5">
               <label
                 htmlFor="work-project-family"
-                className="block text-[11px] font-medium text-[#9BA6B8]"
+                className="block text-[10px] font-mono uppercase text-[#7C8A9F]"
               >
-                ECU / TCU family
+                ECU / TCU Family
               </label>
               <div className="relative">
                 <select
                   id="work-project-family"
                   value={selectedFamily}
                   onChange={(e) => setSelectedFamily(e.target.value)}
-                  className="w-full appearance-none rounded-md border border-white/12 bg-[#0C0F14] px-3 py-2.5 pr-9 font-mono text-sm text-white focus:border-[#C83333] focus:outline-none"
+                  className="instrument-well w-full appearance-none px-3 py-2 pr-9 font-mono text-sm text-white focus:border-[#C83333] focus:outline-none"
                 >
                   {SUPPORTED_ECU_FAMILIES.map((fam) => (
                     <option key={fam} value={fam}>
@@ -458,7 +466,7 @@ export function MapPackAndChecksumView({
                   ))}
                 </select>
                 <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9BA6B8]"
+                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#98A4B8]"
                   aria-hidden="true"
                 />
               </div>
@@ -468,7 +476,7 @@ export function MapPackAndChecksumView({
               <button
                 type="button"
                 onClick={handleFindMapPack}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-[#C83333] hover:bg-[#DC3C3C] px-4 py-2.5 text-xs font-semibold text-white transition-colors whitespace-nowrap"
+                className="instrument-btn-primary w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-white whitespace-nowrap"
               >
                 <Search className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 Find MAP Pack
@@ -476,21 +484,21 @@ export function MapPackAndChecksumView({
               <button
                 type="button"
                 onClick={() => {
-                  setImportModalOpen(true);
+                  setImportDrawerOpen(true);
                   setImportPreview(null);
                   setImportError(null);
                 }}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-md border border-[#C83333]/60 bg-[#1A212C] hover:bg-[#232C3B] px-4 py-2.5 text-xs font-semibold text-white transition-colors whitespace-nowrap"
+                className="instrument-btn-secondary w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-[#E8EDF4] whitespace-nowrap"
               >
-                <LockOpen className="w-3.5 h-3.5 shrink-0 text-[#E6EBF2]" aria-hidden="true" />
+                <LockOpen className="w-3.5 h-3.5 shrink-0 text-[#C83333]" aria-hidden="true" />
                 Unlock / Import Map Pack
               </button>
             </div>
 
             {mapPacks.length > 0 && (
-              <div className="pt-3 border-t border-white/8 space-y-1.5">
-                <p className="text-[11px] font-medium text-[#6C788B]">
-                  Saved local packs ({mapPacks.length})
+              <div className="pt-2.5 border-t border-white/8 space-y-1.5">
+                <p className="text-[10px] font-mono uppercase text-[#647185]">
+                  Saved Local Packs ({mapPacks.length})
                 </p>
                 <div className="space-y-1 max-h-28 overflow-y-auto">
                   {mapPacks.map((pack) => {
@@ -499,8 +507,10 @@ export function MapPackAndChecksumView({
                     return (
                       <div
                         key={pack.id}
-                        className={`flex items-center justify-between gap-2 rounded px-2 py-1.5 text-xs ${
-                          isCurrent ? 'bg-[#1A212C] text-white' : 'text-[#9BA6B8] hover:bg-[#0C0F14]'
+                        className={`flex items-center justify-between gap-2 rounded-[2px] px-2 py-1.5 text-xs border ${
+                          isCurrent
+                            ? 'bg-[#18202C] border-white/15 text-white'
+                            : 'border-transparent text-[#98A4B8] hover:bg-[#0D1117]'
                         }`}
                       >
                         <button
@@ -513,7 +523,7 @@ export function MapPackAndChecksumView({
                               `Opened imported pack "${pack.name}" (${pCount} definitions).`
                             );
                           }}
-                          className="text-left truncate flex-1"
+                          className="text-left truncate flex-1 font-mono text-[11px]"
                         >
                           {pack.name} · {pCount}
                         </button>
@@ -527,7 +537,7 @@ export function MapPackAndChecksumView({
                               setSelectedFamily('MD1CP004');
                             }
                           }}
-                          className="p-1 text-[#6C788B] hover:text-red-400 shrink-0"
+                          className="p-1 text-[#647185] hover:text-red-400 shrink-0"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -541,13 +551,13 @@ export function MapPackAndChecksumView({
         </div>
 
         {/* Right Column: Available Maps Folder Tree */}
-        <section className="lg:col-span-7 rounded-lg border border-white/8 bg-[#131820] flex flex-col overflow-hidden min-h-[520px]">
-          <div className="p-4 border-b border-white/8 space-y-3 shrink-0">
+        <section className="lg:col-span-7 instrument-panel flex flex-col overflow-hidden min-h-[520px]">
+          <div className="px-4 py-3 border-b border-white/10 bg-[#151B25] space-y-2.5 shrink-0">
             <div className="flex items-baseline justify-between gap-3">
-              <h2 className="font-display text-base font-semibold text-white">
+              <h2 className="font-display text-xs font-bold uppercase tracking-wide text-[#E8EDF4]">
                 Available Maps
               </h2>
-              <span className="font-mono tabular-nums text-xs text-[#9BA6B8] whitespace-nowrap shrink-0">
+              <span className="font-mono tabular-nums text-[11px] text-[#98A4B8] whitespace-nowrap shrink-0">
                 {filteredTree.isFiltering
                   ? `${filteredTree.matchedCount} matched`
                   : `${totals.displayCount} maps`}
@@ -557,23 +567,23 @@ export function MapPackAndChecksumView({
             <div className="flex items-center gap-2">
               <div className="relative flex-1 min-w-0">
                 <Search
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#6C788B]"
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#647185]"
                   aria-hidden="true"
                 />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search maps..."
+                  placeholder="Search maps or folder names..."
                   aria-label="Search maps and folders"
-                  className="w-full rounded-md border border-white/10 bg-[#0C0F14] pl-9 pr-8 py-2 text-xs text-white placeholder-[#6C788B] focus:border-[#C83333] focus:outline-none"
+                  className="instrument-well w-full pl-9 pr-8 py-1.5 text-xs text-white placeholder-[#647185] focus:border-[#C83333] focus:outline-none"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
                     aria-label="Clear search"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6C788B] hover:text-white"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#647185] hover:text-white"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -584,7 +594,7 @@ export function MapPackAndChecksumView({
                 onClick={expandAllRight}
                 title="Expand all folders"
                 aria-label="Expand all folders"
-                className="inline-flex items-center justify-center rounded-md border border-white/10 bg-[#0C0F14] hover:bg-[#1A212C] p-2 text-amber-400 transition-colors shrink-0"
+                className="instrument-btn-secondary inline-flex items-center justify-center p-1.5 text-amber-400 shrink-0"
               >
                 <FolderOpen className="w-4 h-4" />
               </button>
@@ -593,7 +603,7 @@ export function MapPackAndChecksumView({
                 onClick={collapseAllRight}
                 title="Collapse all folders"
                 aria-label="Collapse all folders"
-                className="inline-flex items-center justify-center rounded-md border border-white/10 bg-[#0C0F14] hover:bg-[#1A212C] p-2 text-amber-400 transition-colors shrink-0"
+                className="instrument-btn-secondary inline-flex items-center justify-center p-1.5 text-amber-400 shrink-0"
               >
                 <Folder className="w-4 h-4" />
               </button>
@@ -601,12 +611,12 @@ export function MapPackAndChecksumView({
           </div>
 
           {/* Scrollable Folder Tree */}
-          <div className="flex-1 overflow-y-auto divide-y divide-white/5 max-h-[680px]">
+          <div className="flex-1 overflow-y-auto divide-y divide-white/6 bg-[#0D1117] max-h-[680px]">
             {filteredTree.folders.length === 0 ? (
               <div className="py-16 px-6 text-center space-y-2">
-                <p className="text-sm font-medium text-[#E6EBF2]">No matching folders or maps</p>
-                <p className="text-xs text-[#6C788B]">
-                  Try clearing your search or import an A2L/JSON/CSV definition file.
+                <p className="text-sm font-medium text-[#E8EDF4]">No matching folders or maps</p>
+                <p className="text-xs text-[#647185]">
+                  Clear your search filter or import an A2L/JSON/CSV definition file.
                 </p>
               </div>
             ) : (
@@ -619,30 +629,30 @@ export function MapPackAndChecksumView({
                     <button
                       type="button"
                       onClick={() => toggleRightFolder(folder.id)}
-                      className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left hover:bg-[#1A212C] transition-colors"
+                      className="flex w-full items-center gap-2.5 px-4 py-2 text-left hover:bg-[#18202C] transition-colors"
                     >
                       {expanded ? (
-                        <ChevronDown className="w-3.5 h-3.5 text-[#9BA6B8] shrink-0" aria-hidden="true" />
+                        <ChevronDown className="w-3.5 h-3.5 text-[#98A4B8] shrink-0" aria-hidden="true" />
                       ) : (
-                        <ChevronRight className="w-3.5 h-3.5 text-[#6C788B] shrink-0" aria-hidden="true" />
+                        <ChevronRight className="w-3.5 h-3.5 text-[#647185] shrink-0" aria-hidden="true" />
                       )}
                       {expanded ? (
-                        <FolderOpen className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+                        <FolderOpen className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
                       ) : (
-                        <Folder className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+                        <Folder className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
                       )}
-                      <span className="text-[13px] font-medium text-[#E6EBF2] truncate flex-1">
+                      <span className="text-[13px] font-medium text-[#E8EDF4] truncate flex-1">
                         {folder.name}
                       </span>
-                      <span className="font-mono tabular-nums text-xs text-[#9BA6B8] shrink-0">
+                      <span className="font-mono tabular-nums text-[11px] text-[#7C8A9F] shrink-0">
                         {count}
                       </span>
                     </button>
 
                     {expanded && (
-                      <div className="bg-[#0C0F14]/80 border-t border-white/5 px-6 py-2.5">
+                      <div className="bg-[#080B0F] border-t border-white/6 px-6 py-2">
                         {folder.entries.length > 0 ? (
-                          <div className="divide-y divide-white/5">
+                          <div className="divide-y divide-white/6">
                             {folder.entries.map((entry) => {
                               const isSelected = selectedEntry?.entry.id === entry.id;
                               return (
@@ -652,14 +662,14 @@ export function MapPackAndChecksumView({
                                   onClick={() =>
                                     setSelectedEntry({ folderName: folder.name, entry })
                                   }
-                                  className={`flex w-full items-center justify-between gap-3 py-2 text-left text-xs transition-colors ${
+                                  className={`flex w-full items-center justify-between gap-3 py-1.5 px-2 -mx-2 rounded-[2px] text-left text-xs transition-colors ${
                                     isSelected
-                                      ? 'text-white font-semibold'
-                                      : 'text-[#9BA6B8] hover:text-white'
+                                      ? 'bg-[#18202C] text-white font-semibold'
+                                      : 'text-[#98A4B8] hover:bg-[#121720] hover:text-white'
                                   }`}
                                 >
                                   <span className="truncate">{entry.name}</span>
-                                  <span className="font-mono tabular-nums text-[11px] text-[#6C788B] whitespace-nowrap shrink-0">
+                                  <span className="font-mono tabular-nums text-[11px] text-[#647185] whitespace-nowrap shrink-0">
                                     {entry.addressHex || 'no address'}
                                     {entry.dimensions ? ` · ${entry.dimensions}` : ''}
                                     {entry.unit ? ` · ${entry.unit}` : ''}
@@ -669,7 +679,7 @@ export function MapPackAndChecksumView({
                             })}
                           </div>
                         ) : (
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#9BA6B8]">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-1 text-xs text-[#98A4B8]">
                             <span>
                               Taxonomy preview ({count} slots) — import A2L, JSON, or CSV for verified addresses.
                             </span>
@@ -677,7 +687,7 @@ export function MapPackAndChecksumView({
                               type="button"
                               disabled={aiLoading}
                               onClick={() => handleAskFolderInsight(folder.name)}
-                              className="inline-flex items-center gap-1.5 text-[#E6EBF2] hover:text-white underline whitespace-nowrap shrink-0 disabled:opacity-50"
+                              className="inline-flex items-center gap-1.5 text-[#E8EDF4] hover:text-white underline whitespace-nowrap shrink-0 disabled:opacity-50"
                             >
                               <Sparkles className="w-3.5 h-3.5 text-[#C83333]" aria-hidden="true" />
                               {aiLoading ? 'Analyzing...' : 'Explain category'}
@@ -692,67 +702,28 @@ export function MapPackAndChecksumView({
             )}
           </div>
 
-          {/* Selected Entry Inspector OR AI Category Insight */}
-          {(selectedEntry || aiInsight || aiError) && (
-            <div className="border-t border-white/8 bg-[#0C0F14] px-4 py-3.5 space-y-2 shrink-0">
-              {selectedEntry && (
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-[11px] text-[#6C788B]">{selectedEntry.folderName}</p>
-                      <p className="text-sm font-semibold text-white truncate">
-                        {selectedEntry.entry.name}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('calibration')}
-                      className="inline-flex items-center gap-1 rounded-md bg-[#1A212C] hover:bg-[#232C3B] px-3 py-1.5 text-xs font-medium text-[#E6EBF2] whitespace-nowrap shrink-0"
-                    >
-                      Open Workbench
-                      <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                  <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs font-mono tabular-nums text-[#9BA6B8]">
-                    <span>Offset: {selectedEntry.entry.addressHex || 'Not specified'}</span>
-                    <span>Size: {selectedEntry.entry.dimensions || 'Not specified'}</span>
-                    <span>Type: {selectedEntry.entry.dataType || 'Not specified'}</span>
-                    <span>Unit: {selectedEntry.entry.unit || 'Not specified'}</span>
-                    {selectedEntry.entry.factor !== undefined && (
-                      <span>Factor: {selectedEntry.entry.factor}</span>
-                    )}
-                    {selectedEntry.entry.offset !== undefined && (
-                      <span>Bias: {selectedEntry.entry.offset}</span>
-                    )}
-                  </div>
-                  {selectedEntry.entry.description && (
-                    <p className="text-xs text-[#9BA6B8]">{selectedEntry.entry.description}</p>
-                  )}
-                </div>
-              )}
-
-              {aiError && (
-                <p className="text-xs text-red-300">{aiError}</p>
-              )}
-
+          {/* Inline AI Category Insight */}
+          {(aiInsight || aiError) && (
+            <div className="border-t border-white/10 bg-[#0A0E14] px-4 py-3 space-y-1.5 shrink-0">
+              {aiError && <p className="text-xs text-red-300">{aiError}</p>}
               {aiInsight && (
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-semibold text-white">
                       AI Reference · {aiInsight.folderName}
                     </p>
-                    <div className="flex items-center gap-3 text-[11px] text-[#6C788B]">
+                    <div className="flex items-center gap-3 text-[11px] font-mono text-[#647185]">
                       <span>Gemini ({aiInsight.model})</span>
                       <button
                         type="button"
                         onClick={() => setAiInsight(null)}
-                        className="text-[#9BA6B8] hover:text-white"
+                        className="text-[#98A4B8] hover:text-white"
                       >
                         Dismiss
                       </button>
                     </div>
                   </div>
-                  <p className="text-xs text-[#9BA6B8] whitespace-pre-line leading-relaxed">
+                  <p className="text-xs text-[#98A4B8] whitespace-pre-line leading-relaxed">
                     {aiInsight.text}
                   </p>
                 </div>
@@ -772,143 +743,216 @@ export function MapPackAndChecksumView({
         brandSubtitle="RAMTi"
       />
 
-      {/* Unlock / Import Map Pack Modal */}
-      {importModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Import Map Pack"
-        >
-          <div className="w-full max-w-xl rounded-lg border border-white/12 bg-[#131820] overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-white/8">
-              <div>
-                <h2 className="font-display text-base font-semibold text-white">
-                  Unlock / Import Map Pack
-                </h2>
-                <p className="text-xs text-[#9BA6B8] mt-0.5">
-                  Load real ASAP2 A2L, JSON, or CSV map definitions locally into IndexedDB.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setImportModalOpen(false)}
-                aria-label="Close import dialog"
-                className="p-1.5 text-[#9BA6B8] hover:text-white rounded-md hover:bg-[#1A212C]"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-5 space-y-4">
-              <div
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setIsDraggingImport(true);
-                }}
-                onDragLeave={() => setIsDraggingImport(false)}
-                onDrop={async (e) => {
-                  e.preventDefault();
-                  setIsDraggingImport(false);
-                  const f = e.dataTransfer.files?.[0];
-                  if (f) await processImportFile(f);
-                }}
-                onClick={() => importInputRef.current?.click()}
-                className={`cursor-pointer rounded-md border border-dashed px-4 py-8 text-center transition-colors ${
-                  isDraggingImport
-                    ? 'border-[#C83333] bg-[#C83333]/10'
-                    : 'border-white/15 bg-[#0C0F14] hover:border-white/30'
+      {/* Selected Map Entry Inspector Slide-Over Drawer */}
+      <InstrumentDrawer
+        open={Boolean(selectedEntry)}
+        onClose={() => setSelectedEntry(null)}
+        side="right"
+        widthClass="max-w-[440px]"
+        title={selectedEntry?.entry.name || 'Map Definition Inspector'}
+        subtitle={selectedEntry?.folderName}
+        footer={
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setSelectedEntry(null)}
+              className="instrument-btn-secondary px-3.5 py-2 text-xs font-medium text-[#E8EDF4]"
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedEntry(null);
+                onNavigate('calibration');
+              }}
+              className="instrument-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white"
+            >
+              <span>Open Calibration Workbench</span>
+              <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        }
+      >
+        {selectedEntry && (
+          <div className="space-y-5">
+            <div className="instrument-well p-3 flex items-center justify-between gap-3">
+              <span className="text-[10px] font-mono text-[#647185]">ADDRESS STATUS</span>
+              <span
+                className={`text-xs font-mono font-semibold ${
+                  selectedEntry.entry.status === 'imported-verified'
+                    ? 'text-emerald-400'
+                    : 'text-amber-300'
                 }`}
               >
-                <FileUp className="w-6 h-6 text-[#C83333] mx-auto mb-2" aria-hidden="true" />
-                <p className="text-sm font-medium text-white">
-                  Click or drop .a2l, .json, or .csv definition file
-                </p>
-                <p className="text-xs text-[#6C788B] mt-1">
-                  Parsed offline in your browser · Assigned to {selectedFamily}
-                </p>
-                <input
-                  ref={importInputRef}
-                  type="file"
-                  accept=".a2l,.json,.csv"
-                  className="hidden"
-                  onChange={async (e) => {
-                    const f = e.target.files?.[0];
-                    if (f) await processImportFile(f);
-                    e.target.value = '';
-                  }}
-                />
-              </div>
+                {selectedEntry.entry.status === 'imported-verified'
+                  ? 'OFFSET DEFINED'
+                  : 'NO ADDRESS'}
+              </span>
+            </div>
 
-              <div className="flex flex-wrap items-center gap-3 text-xs text-[#9BA6B8]">
-                <span>Need the expected schema?</span>
-                <button
-                  type="button"
-                  onClick={() => handleDownloadTemplate('json')}
-                  className="inline-flex items-center gap-1 text-[#E6EBF2] hover:text-white underline"
-                >
-                  <Download className="w-3 h-3" aria-hidden="true" />
-                  JSON template
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDownloadTemplate('csv')}
-                  className="inline-flex items-center gap-1 text-[#E6EBF2] hover:text-white underline"
-                >
-                  <Download className="w-3 h-3" aria-hidden="true" />
-                  CSV template
-                </button>
-              </div>
-
-              {importError && (
-                <div className="rounded-md border border-red-500/35 bg-red-950/30 px-3.5 py-2.5 text-xs text-red-200">
-                  {importError}
+            <dl className="divide-y divide-white/8 border-y border-white/10 text-xs">
+              {[
+                ['Hex Offset', selectedEntry.entry.addressHex || 'Not specified'],
+                ['Dimensions', selectedEntry.entry.dimensions || 'Not specified'],
+                ['Data Type', selectedEntry.entry.dataType || 'Not specified'],
+                ['Engineering Unit', selectedEntry.entry.unit || 'Not specified'],
+                [
+                  'Scale Factor',
+                  selectedEntry.entry.factor !== undefined
+                    ? String(selectedEntry.entry.factor)
+                    : 'Not specified',
+                ],
+                [
+                  'Offset / Bias',
+                  selectedEntry.entry.offset !== undefined
+                    ? String(selectedEntry.entry.offset)
+                    : 'Not specified',
+                ],
+                ['ECU Family', activePack.ecuFamily],
+                ['Pack Source', activePack.sourceFileName || activePack.name],
+              ].map(([label, val]) => (
+                <div key={label} className="flex items-center justify-between gap-4 py-2.5">
+                  <dt className="text-[#7C8A9F]">{label}</dt>
+                  <dd className="font-mono tabular-nums text-[#E8EDF4] text-right break-all">{val}</dd>
                 </div>
-              )}
+              ))}
+            </dl>
 
-              {importPreview && (
-                <div className="rounded-md border border-emerald-500/35 bg-[#0C0F14] p-3.5 space-y-2 text-xs">
-                  <p className="font-semibold text-emerald-300">
-                    Parse preview ready · {importPreview.pack.sourceFileName}
-                  </p>
-                  <div className="font-mono tabular-nums text-[#E6EBF2]">
-                    {importPreview.pack.folders.length} folders ·{' '}
-                    {computeMapPackTotals(importPreview.pack).entryCount} valid map entries
-                    {importPreview.skippedCount > 0
-                      ? ` · ${importPreview.skippedCount} skipped`
-                      : ''}
-                  </div>
-                  {importPreview.warnings.length > 0 && (
-                    <ul className="text-[11px] text-amber-200/90 list-disc pl-4 space-y-0.5 max-h-20 overflow-y-auto">
-                      {importPreview.warnings.slice(0, 5).map((w, i) => (
-                        <li key={i}>{w}</li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              )}
-
-              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-white/8">
-                <button
-                  type="button"
-                  onClick={() => setImportModalOpen(false)}
-                  className="rounded-md border border-white/10 bg-[#1A212C] hover:bg-[#232C3B] px-4 py-2 text-xs font-medium text-[#E6EBF2]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={!importPreview}
-                  onClick={handleConfirmImport}
-                  className="rounded-md bg-[#C83333] hover:bg-[#DC3C3C] px-4 py-2 text-xs font-semibold text-white disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  Save &amp; Unlock Pack
-                </button>
+            {selectedEntry.entry.description && (
+              <div className="space-y-1.5">
+                <p className="text-[10px] font-mono uppercase text-[#7C8A9F]">Description</p>
+                <p className="instrument-well p-3 text-xs leading-relaxed text-[#98A4B8]">
+                  {selectedEntry.entry.description}
+                </p>
               </div>
+            )}
+          </div>
+        )}
+      </InstrumentDrawer>
+
+      {/* Unlock / Import Map Pack Slide-Over Drawer */}
+      <InstrumentDrawer
+        open={importDrawerOpen}
+        onClose={() => setImportDrawerOpen(false)}
+        side="right"
+        widthClass="max-w-[500px]"
+        title="Unlock / Import Map Pack"
+        subtitle={`Target family: ${selectedFamily} · Offline IndexedDB parser`}
+        footer={
+          <div className="flex items-center justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => setImportDrawerOpen(false)}
+              className="instrument-btn-secondary px-4 py-2 text-xs font-medium text-[#E8EDF4]"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={!importPreview}
+              onClick={handleConfirmImport}
+              className="instrument-btn-primary px-4 py-2 text-xs font-semibold text-white disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              Save &amp; Unlock Pack
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-5">
+          <p className="text-xs leading-relaxed text-[#98A4B8]">
+            Import licensed ASAP2 A2L, JSON, or CSV map definitions locally. Files are parsed in-browser and never transmitted externally.
+          </p>
+
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDraggingImport(true);
+            }}
+            onDragLeave={() => setIsDraggingImport(false)}
+            onDrop={async (e) => {
+              e.preventDefault();
+              setIsDraggingImport(false);
+              const f = e.dataTransfer.files?.[0];
+              if (f) await processImportFile(f);
+            }}
+            onClick={() => importInputRef.current?.click()}
+            className={`cursor-pointer rounded-[2px] border border-dashed px-4 py-10 text-center transition-colors ${
+              isDraggingImport
+                ? 'border-[#C83333] bg-[#C83333]/10'
+                : 'border-white/18 bg-[#080B0F] hover:border-white/35'
+            }`}
+          >
+            <FileUp className="w-6 h-6 text-[#C83333] mx-auto mb-2.5" aria-hidden="true" />
+            <p className="text-sm font-medium text-white">
+              Click or drop .a2l, .json, or .csv file
+            </p>
+            <p className="text-[11px] font-mono text-[#647185] mt-1">
+              Assigned to {selectedFamily} · SHA-256 recorded on import
+            </p>
+            <input
+              ref={importInputRef}
+              type="file"
+              accept=".a2l,.json,.csv"
+              className="hidden"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (f) await processImportFile(f);
+                e.target.value = '';
+              }}
+            />
+          </div>
+
+          <div className="instrument-well p-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#98A4B8]">
+            <span>Expected schema templates</span>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => handleDownloadTemplate('json')}
+                className="inline-flex items-center gap-1 text-[#E8EDF4] hover:text-white underline font-mono text-[11px]"
+              >
+                <Download className="w-3 h-3" aria-hidden="true" />
+                JSON
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDownloadTemplate('csv')}
+                className="inline-flex items-center gap-1 text-[#E8EDF4] hover:text-white underline font-mono text-[11px]"
+              >
+                <Download className="w-3 h-3" aria-hidden="true" />
+                CSV
+              </button>
             </div>
           </div>
+
+          {importError && (
+            <div className="rounded-[2px] border border-red-500/40 bg-[#1B1113] px-3.5 py-2.5 text-xs text-red-200">
+              {importError}
+            </div>
+          )}
+
+          {importPreview && (
+            <div className="rounded-[2px] border border-emerald-500/35 bg-[#0A130F] p-3.5 space-y-2 text-xs">
+              <p className="font-semibold text-emerald-300 font-mono text-[11px] uppercase">
+                Parse Preview Ready
+              </p>
+              <p className="text-white font-medium truncate">{importPreview.pack.sourceFileName}</p>
+              <div className="font-mono tabular-nums text-[#E8EDF4]">
+                {importPreview.pack.folders.length} folders ·{' '}
+                {computeMapPackTotals(importPreview.pack).entryCount} valid map entries
+                {importPreview.skippedCount > 0 ? ` · ${importPreview.skippedCount} skipped` : ''}
+              </div>
+              {importPreview.warnings.length > 0 && (
+                <ul className="text-[11px] text-amber-200/90 list-disc pl-4 space-y-0.5 max-h-24 overflow-y-auto">
+                  {importPreview.warnings.slice(0, 6).map((w, i) => (
+                    <li key={i}>{w}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
-      )}
+      </InstrumentDrawer>
     </div>
   );
 }

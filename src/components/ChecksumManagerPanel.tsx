@@ -391,20 +391,20 @@ export function ChecksumManagerPanel({
 
   if (!isOpen) {
     return (
-      <div className="rounded-lg border border-white/8 bg-[#131820] px-4 py-3 flex items-center justify-between gap-4">
+      <div className="instrument-panel px-4 py-3 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5 min-w-0">
           <ShieldCheck className="w-4 h-4 text-[#C83333] shrink-0" aria-hidden="true" />
-          <span className="font-display text-sm font-semibold text-white truncate">
+          <span className="font-display text-xs font-bold uppercase tracking-wide text-white truncate">
             Checksum Manager
           </span>
-          <span className="text-xs text-[#6C788B] hidden sm:inline truncate">
+          <span className="text-xs font-mono text-[#647185] hidden sm:inline truncate">
             · {activeBinary ? activeBinary.fileName : 'No binary loaded'}
           </span>
         </div>
         <button
           type="button"
           onClick={() => onToggleOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[#1A212C] hover:bg-[#242E3D] px-3 py-1.5 text-xs font-medium text-[#E6EBF2] transition-colors whitespace-nowrap shrink-0"
+          className="instrument-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#E8EDF4] whitespace-nowrap shrink-0"
         >
           <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
           Open Manager
@@ -416,26 +416,26 @@ export function ChecksumManagerPanel({
   return (
     <section
       aria-label="Checksum Manager"
-      className="rounded-lg border border-white/8 bg-[#131820] overflow-hidden"
+      className="instrument-panel overflow-hidden"
     >
       {/* Header */}
-      <div className="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-white/8">
+      <div className="flex items-center justify-between gap-4 px-5 py-3 border-b border-white/10 bg-[#151B25]">
         <div className="flex items-center gap-3 min-w-0">
-          <ShieldCheck className="w-5 h-5 text-[#E6EBF2] shrink-0" aria-hidden="true" />
+          <ShieldCheck className="w-4 h-4 text-[#C83333] shrink-0" aria-hidden="true" />
           <div className="min-w-0">
-            <h2 className="font-display text-sm font-semibold text-white leading-tight">
+            <h2 className="font-display text-xs font-bold uppercase tracking-wide text-white leading-tight">
               Checksum Manager
             </h2>
-            <p className="text-[11px] text-[#6C788B] leading-tight">{brandSubtitle}</p>
+            <p className="text-[10px] font-mono text-[#7C8A9F] leading-tight">{brandSubtitle}</p>
           </div>
         </div>
         <button
           type="button"
           onClick={() => onToggleOpen(false)}
           aria-label="Collapse Checksum Manager"
-          className="inline-flex items-center justify-center rounded-md p-1.5 text-[#9BA6B8] hover:text-white hover:bg-[#1A212C] transition-colors"
+          className="instrument-btn-secondary inline-flex items-center justify-center p-1.5 text-[#98A4B8] hover:text-white"
         >
-          <X className="w-4 h-4" />
+          <X className="w-3.5 h-3.5" />
         </button>
       </div>
 
@@ -495,10 +495,10 @@ export function ChecksumManagerPanel({
             onClick={() => {
               if (!activeBinary) fileInputRef.current?.click();
             }}
-            className={`flex flex-col items-center justify-center rounded-md border px-4 py-5 text-center transition-colors ${
+            className={`flex flex-col items-center justify-center rounded-[2px] border px-4 py-5 text-center transition-colors ${
               isDragging
                 ? 'border-[#C83333] bg-[#C83333]/10'
-                : 'border-white/10 bg-[#0C0F14] hover:border-white/20'
+                : 'border-white/10 bg-[#080B0F] hover:border-white/25'
             } ${!activeBinary ? 'cursor-pointer' : ''}`}
           >
             {activeBinary ? (
@@ -550,7 +550,7 @@ export function ChecksumManagerPanel({
                 setSelectedModuleId(e.target.value);
                 resetResults();
               }}
-              className="w-full appearance-none rounded-md border border-[#C83333]/60 bg-[#0C0F14] px-3.5 py-2.5 pr-10 text-sm font-medium text-white focus:border-[#C83333] focus:outline-none"
+              className="instrument-well w-full appearance-none px-3.5 py-2 pr-10 text-sm font-medium text-white focus:border-[#C83333] focus:outline-none"
             >
               {CHECKSUM_MODULES.map((mod) => (
                 <option key={mod.id} value={mod.id}>

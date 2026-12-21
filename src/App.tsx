@@ -1,22 +1,25 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
   BookOpen,
   Cable,
   Car,
+  ChevronDown,
   Clock,
   Cpu,
   FileCode2,
   FolderTree,
   History,
+  KeyRound,
   LayoutDashboard,
   Layers,
+  LogOut,
   Menu,
   MessageSquareText,
   Settings as SettingsIcon,
   ShieldCheck,
+  UserCircle2,
   WifiOff,
-  X,
 } from 'lucide-react';
 import type {
   AIMessage,
@@ -48,6 +51,7 @@ import {
   listReports,
   listSyncQueue,
   loadSettings,
+  markSyncQueueSynced,
   putBinaryFile,
   putCalibrationMap,
   putEcuRecord,
@@ -74,6 +78,7 @@ import {
 } from './services/aiService';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { InstrumentDrawer } from './components/InstrumentDrawer';
 import { DashboardView } from './components/DashboardView';
 import { EcuIdentificationView, VehicleSelectionView } from './components/VehiclesAndEcuView';
 import { FileManagerView } from './components/FileManagerView';
@@ -94,19 +99,48 @@ import { TrialPinModal } from './components/TrialPinModal';
 
 const DEFAULT_RAMTI_LOGO = '/src/assets/images/ramti_emblem_mark_1797851310784.jpg';
 
-const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'vehicles', label: 'Vehicle Selection', icon: Car },
-  { id: 'ecu-id', label: 'ECU Identification', icon: Cpu },
-  { id: 'files', label: 'ECU File Manager', icon: FileCode2 },
-  { id: 'mappacks', label: 'Map Pack & Checksum', icon: FolderTree },
-  { id: 'calibration', label: 'Calibration Workbench', icon: Layers },
-  { id: 'performance', label: 'Performance Analysis', icon: Activity },
-  { id: 'assistant', label: 'AI Assistant', icon: MessageSquareText },
-  { id: 'knowledge', label: 'ECU Knowledge Database', icon: BookOpen },
-  { id: 'hardware', label: 'Hardware Connectivity', icon: Cable },
-  { id: 'history', label: 'Project History', icon: History },
-  { id: 'settings', label: 'Settings', icon: SettingsIcon },
+interface NavGroup {
+  label: string;
+  items: Array<{
+    id: NavSection;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }>;
+}
+
+const BASE_NAV_GROUPS: NavGroup[] = [
+  {
+    label: 'Workstation',
+    items: [
+      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      { id: 'vehicles', label: 'Vehicle Selection', icon: Car },
+      { id: 'ecu-id', label: 'ECU Identification', icon: Cpu },
+    ],
+  },
+  {
+    label: 'ECU & Binaries',
+    items: [
+      { id: 'files', label: 'ECU File Manager', icon: FileCode2 },
+      { id: 'mappacks', label: 'Map Pack & Checksum', icon: FolderTree },
+      { id: 'calibration', label: 'Calibration Workbench', icon: Layers },
+    ],
+  },
+  {
+    label: 'Analysis & AI',
+    items: [
+      { id: 'performance', label: 'Performance Analysis', icon: Activity },
+      { id: 'assistant', label: 'AI Assistant', icon: MessageSquareText },
+      { id: 'knowledge', label: 'Knowledge Database', icon: BookOpen },
+    ],
+  },
+  {
+    label: 'System & Access',
+    items: [
+      { id: 'hardware', label: 'Hardware Connectivity', icon: Cable },
+      { id: 'history', label: 'Project History', icon: History },
+      { id: 'settings', label: 'Settings', icon: SettingsIcon },
+    ],
+  },
 ];
 
 export default function App() {
@@ -126,9 +160,12 @@ export default function App() {
     refreshRegistration,
     submitPinRegistration,
   } = useFirebaseAuth();
+
   const [activeSection, setActiveSection] = useState<NavSection>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [trialPinModalOpen, setTrialPinModalOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement | null>(null);
 
   const [ecuRecords, setEcuRecords] = useState<VehicleEcuRecord[]>(SEED_ECU_RECORDS);
   const [activeEcu, setActiveEcu] = useState<VehicleEcuRecord | null>(SEED_ECU_RECORDS[0]);
@@ -155,6 +192,24 @@ export default function App() {
   const [ollamaStatus, setOllamaStatus] = useState<OllamaStatus | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target as Node)) {
+        setAccountMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAccountMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [accountMenuOpen]);
+
   const refreshAIStatus = useCallback(async (ollamaEndpoint?: string) => {
     try {
       const health = await fetchBackendHealth();
@@ -174,19 +229,29 @@ export default function App() {
     let active = true;
     async function bootstrap() {
       try {
-        const [savedSettings, dbEcus, dbFiles, dbMapPacks, dbChecksumLogs, dbMaps, dbMsgs, dbReports, dbLogs, dbQueue] =
-          await Promise.all([
-            loadSettings(),
-            listEcuRecords(),
-            listBinaryFiles(),
-            listMapPacks(),
-            listChecksumLogs(),
-            listCalibrationMaps(),
-            listMessages(),
-            listReports(),
-            listAuditLogs(),
-            listSyncQueue(),
-          ]);
+        const [
+          savedSettings,
+          dbEcus,
+          dbFiles,
+          dbMapPacks,
+          dbChecksumLogs,
+          dbMaps,
+          dbMsgs,
+          dbReports,
+          dbLogs,
+          dbQueue,
+        ] = await Promise.all([
+          loadSettings(),
+          listEcuRecords(),
+          listBinaryFiles(),
+          listMapPacks(),
+          listChecksumLogs(),
+          listCalibrationMaps(),
+          listMessages(),
+          listReports(),
+          listAuditLogs(),
+          listSyncQueue(),
+        ]);
 
         if (!active) return;
 
@@ -355,8 +420,13 @@ export default function App() {
         reports,
         checksumLogs,
       });
-      const updatedCounts = await fetchCloudWorkspaceCounts(user.uid);
+      await markSyncQueueSynced();
+      const [updatedCounts, updatedQueue] = await Promise.all([
+        fetchCloudWorkspaceCounts(user.uid),
+        listSyncQueue(),
+      ]);
       setCloudCounts(updatedCounts);
+      setSyncQueue(updatedQueue);
       setCloudSyncStatus(`Synced ${syncedCount} workspace records to Firestore.`);
       await handleLogAction(
         'Synced Workspace to Firestore',
@@ -377,22 +447,38 @@ export default function App() {
     await saveSettings(next);
   };
 
+  const handleLogout = async () => {
+    setAccountMenuOpen(false);
+    setMobileMenuOpen(false);
+    setTrialPinModalOpen(false);
+    await signOutUser();
+  };
+
   const navigate = (section: NavSection) => {
     setActiveSection(section);
     setMobileMenuOpen(false);
+    setAccountMenuOpen(false);
   };
 
-  const visibleNavItems = isSuperAdmin
-    ? [...NAV_ITEMS, { id: 'admin' as NavSection, label: 'Super Admin', icon: ShieldCheck }]
-    : NAV_ITEMS;
+  const navGroups: NavGroup[] = isSuperAdmin
+    ? BASE_NAV_GROUPS.map((group) =>
+        group.label === 'System & Access'
+          ? {
+              ...group,
+              items: [...group.items, { id: 'admin' as NavSection, label: 'Super Admin', icon: ShieldCheck }],
+            }
+          : group
+      )
+    : BASE_NAV_GROUPS;
 
-  const activeNavLabel = visibleNavItems.find((n) => n.id === activeSection)?.label || 'Dashboard';
+  const flatNavItems = navGroups.flatMap((g) => g.items);
+  const activeNavLabel = flatNavItems.find((n) => n.id === activeSection)?.label || 'Dashboard';
   const brandLogoSrc = settings.customLogoDataUrl || DEFAULT_RAMTI_LOGO;
 
   if (!authReady || (user?.emailVerified && !isSuperAdmin && !registrationReady)) {
     return (
-      <div className="min-h-screen bg-[#0C0F14] text-[#9BA6B8] flex items-center justify-center p-6 text-xs font-mono">
-        Checking RAMTi workspace access...
+      <div className="min-h-screen console-grid-bg text-[#98A4B8] flex items-center justify-center p-6 text-xs font-mono">
+        Initializing RAMTi workstation access...
       </div>
     );
   }
@@ -426,178 +512,327 @@ export default function App() {
     );
   }
 
+  const userDisplayName =
+    registration?.displayName || user.displayName || user.email?.split('@')[0] || 'RAMTi Engineer';
+  const accessBadgeText = isSuperAdmin
+    ? 'Super Admin'
+    : accessState.mode === 'approved'
+    ? 'Approved'
+    : `Trial ${accessState.trial.formattedRemaining}`;
+
+  const renderGroupedNav = (mobile: boolean) => (
+    <div className="space-y-4">
+      {navGroups.map((group) => (
+        <div key={group.label}>
+          <p className="px-3 mb-1.5 text-[10px] font-mono font-medium text-[#647185] tracking-[0.06em]">
+            {group.label}
+          </p>
+          <div className="space-y-0.5">
+            {group.items.map((item) => {
+              const Icon = item.icon;
+              const active = activeSection === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => navigate(item.id)}
+                  className={`group relative flex w-full items-center gap-2.5 rounded-[2px] px-3 ${
+                    mobile ? 'py-2.5 text-[13px] min-h-[42px]' : 'py-1.5 text-[12.5px] min-h-[34px]'
+                  } font-medium transition-colors whitespace-nowrap ${
+                    active
+                      ? 'bg-[#18202C] text-white border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                      : 'border border-transparent text-[#98A4B8] hover:bg-[#121720] hover:text-[#E8EDF4]'
+                  }`}
+                >
+                  <Icon
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      active ? 'text-[#C83333]' : 'text-[#647185] group-hover:text-[#98A4B8]'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate flex-1 text-left">{item.label}</span>
+                  {active && (
+                    <span
+                      className="h-1.5 w-1.5 rounded-[1px] bg-[#C83333] shrink-0"
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
+  const renderAccountFooter = (compact = false) => (
+    <div className="border-t border-white/9 bg-[#090D12] p-3 space-y-2.5 shrink-0">
+      <div className="space-y-0.5 min-w-0">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-[#E8EDF4] truncate">{userDisplayName}</span>
+          <span
+            className={`font-mono tabular-nums text-[10px] shrink-0 ${
+              isSuperAdmin
+                ? 'text-[#C83333]'
+                : accessState.mode === 'approved'
+                ? 'text-emerald-400'
+                : accessState.trial.isWarning
+                ? 'text-amber-300'
+                : 'text-[#98A4B8]'
+            }`}
+          >
+            {accessBadgeText}
+          </span>
+        </div>
+        <p className="font-mono text-[10.5px] text-[#647185] truncate">{user.email}</p>
+        {!compact && (
+          <p className="font-mono text-[10px] text-[#556173] truncate pt-0.5">
+            {backendHealth?.geminiConfigured ? 'Gemini Ready' : 'Gemini Key Missing'} ·{' '}
+            {ollamaStatus?.reachable ? 'Ollama Up' : 'Ollama Offline'}
+          </p>
+        )}
+      </div>
+
+      {accessState.mode === 'trial-active' && (
+        <button
+          type="button"
+          onClick={() => {
+            setMobileMenuOpen(false);
+            setTrialPinModalOpen(true);
+          }}
+          className="instrument-btn-secondary flex w-full items-center justify-center gap-1.5 px-3 py-2 text-[11px] font-medium text-[#E8EDF4] min-h-[36px]"
+        >
+          <KeyRound className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
+          <span className="truncate">
+            {registration?.pinLast4 ? `PIN •••• ${registration.pinLast4}` : 'Register 8-Digit PIN'}
+          </span>
+        </button>
+      )}
+
+      <button
+        type="button"
+        onClick={() => void handleLogout()}
+        className="instrument-btn-secondary flex w-full items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-[#E8EDF4] hover:text-white hover:border-[#C83333]/60 min-h-[38px]"
+      >
+        <LogOut className="w-3.5 h-3.5 text-[#C83333] shrink-0" aria-hidden="true" />
+        <span>Log Out</span>
+      </button>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen flex bg-[#0C0F14] text-[#E6EBF2]">
-      {/* Desktop Sidebar Navigation */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-white/8 bg-[#0F131A] z-30">
-        <div className="flex items-center gap-3 px-5 h-16 border-b border-white/8 shrink-0">
+    <div className="min-h-screen flex bg-[#080B0F] text-[#E8EDF4]">
+      {/* Desktop Precision Instrument Sidebar */}
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-white/9 bg-[#0D1117] z-30">
+        <div className="flex items-center justify-between gap-2 px-4 h-14 border-b border-white/9 bg-[#10151D] shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <img
+              src={brandLogoSrc}
+              alt="RAMTi Trademark Emblem"
+              referrerPolicy="no-referrer"
+              className="w-7 h-7 rounded-[2px] object-cover bg-[#080B0F] border border-white/12 shrink-0"
+            />
+            <span className="font-display text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0">
+              RAMTi
+            </span>
+          </div>
+          <span className="font-mono text-[10px] text-[#647185] whitespace-nowrap">ECU Lab</span>
+        </div>
+
+        {/* Active Platform Compact Strip */}
+        <div className="border-b border-white/7 bg-[#090D12] px-4 py-2 shrink-0">
+          <p className="text-[10px] font-mono text-[#647185]">Active Target</p>
+          <p className="text-[11.5px] font-medium text-[#E8EDF4] truncate mt-0.5">
+            {activeEcu ? `${activeEcu.brand} ${activeEcu.model}` : 'No Platform Selected'}
+          </p>
+        </div>
+
+        <nav aria-label="Primary Workstation Navigation" className="flex-1 overflow-y-auto px-2.5 py-3.5">
+          {renderGroupedNav(false)}
+        </nav>
+
+        {renderAccountFooter(false)}
+      </aside>
+
+      {/* Upgraded Mobile / Tablet Slide-Over Navigation Drawer */}
+      <InstrumentDrawer
+        open={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        side="left"
+        widthClass="max-w-[300px]"
+        title="RAMTi"
+        subtitle={activeEcu ? `${activeEcu.brand} ${activeEcu.model}` : 'ECU Calibration Workstation'}
+        headerLeading={
           <img
             src={brandLogoSrc}
             alt="RAMTi Trademark Emblem"
             referrerPolicy="no-referrer"
-            className="w-8 h-8 rounded object-cover bg-[#0C0F14] shrink-0"
+            className="w-7 h-7 rounded-[2px] object-cover bg-[#080B0F] border border-white/12 shrink-0"
           />
-          <span className="font-display text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0">
-            RAMTi
-          </span>
-        </div>
-
-        <nav aria-label="Primary Workstation Navigation" className="flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
-          {visibleNavItems.map((item) => {
-            const Icon = item.icon;
-            const active = activeSection === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => navigate(item.id)}
-                className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-[13px] font-medium transition-colors whitespace-nowrap ${
-                  active
-                    ? 'bg-[#1A212C] text-white'
-                    : 'text-[#9BA6B8] hover:bg-[#131820] hover:text-[#E6EBF2]'
-                }`}
-              >
-                <Icon
-                  className={`w-4 h-4 shrink-0 ${active ? 'text-[#C83333]' : 'text-[#6C788B]'}`}
-                  aria-hidden="true"
-                />
-                <span className="truncate">{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="border-t border-white/8 p-4 space-y-2 text-[11px] text-[#6C788B] shrink-0">
-          <p className="text-[#9BA6B8] font-medium truncate">
-            {activeEcu ? `${activeEcu.brand} ${activeEcu.model}` : 'No Active ECU'}
-          </p>
-          <p className="font-mono truncate">
-            {backendHealth?.geminiConfigured ? 'Gemini Ready' : 'Gemini Key Missing'} ·{' '}
-            {ollamaStatus?.reachable ? 'Ollama Up' : 'Ollama Offline'}
-          </p>
-          <p className="font-mono truncate text-[#9BA6B8]">
-            {user ? `Cloud: ${user.email}` : 'Cloud: Local Only'}
-          </p>
-        </div>
-      </aside>
-
-      {/* Mobile / Tablet Slide-out Navigation Drawer */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-black/70" onClick={() => setMobileMenuOpen(false)} />
-          <aside className="relative w-72 max-w-[82vw] flex flex-col bg-[#0F131A] border-r border-white/10 h-full z-10">
-            <div className="flex items-center justify-between px-5 h-14 border-b border-white/8">
-              <div className="flex items-center gap-2.5">
-                <img
-                  src={brandLogoSrc}
-                  alt="RAMTi Trademark Emblem"
-                  referrerPolicy="no-referrer"
-                  className="w-7 h-7 rounded object-cover"
-                />
-                <span className="font-display text-base font-bold text-white">RAMTi</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(false)}
-                aria-label="Close navigation menu"
-                className="p-1.5 text-[#9BA6B8] hover:text-white"
-              >
-                <X className="w-5 h-5" />
-              </button>
+        }
+        footer={
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-medium text-[#E8EDF4] truncate">{userDisplayName}</span>
+              <span className="font-mono tabular-nums text-[10px] text-[#98A4B8] shrink-0">
+                {accessBadgeText}
+              </span>
             </div>
-            <nav aria-label="Mobile Workstation Navigation" className="flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
-              {visibleNavItems.map((item) => {
-                const Icon = item.icon;
-                const active = activeSection === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => navigate(item.id)}
-                    className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors ${
-                      active ? 'bg-[#1A212C] text-white' : 'text-[#9BA6B8] hover:bg-[#131820] hover:text-white'
-                    }`}
-                  >
-                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#C83333]' : 'text-[#6C788B]'}`} />
-                    {item.label}
-                  </button>
-                );
-              })}
-            </nav>
+            <p className="font-mono text-[10.5px] text-[#647185] truncate">{user.email}</p>
             {accessState.mode === 'trial-active' && (
-              <div className="border-t border-white/8 p-4 space-y-2 shrink-0">
-                <p className={`font-mono tabular-nums text-xs ${accessState.trial.isWarning ? 'text-amber-300' : 'text-[#9BA6B8]'}`}>
-                  Trial: {accessState.trial.formattedRemaining} remaining
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    setTrialPinModalOpen(true);
-                  }}
-                  className="w-full rounded-md bg-[#C83333] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#DC3C3C] min-h-[42px]"
-                >
-                  {registration?.pinLast4 ? `Update PIN (•••• ${registration.pinLast4})` : 'Complete 8-Digit PIN Registration'}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setTrialPinModalOpen(true);
+                }}
+                className="instrument-btn-secondary flex w-full items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-[#E8EDF4] min-h-[42px]"
+              >
+                <KeyRound className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
+                {registration?.pinLast4 ? `PIN •••• ${registration.pinLast4}` : 'Register 8-Digit PIN'}
+              </button>
             )}
-          </aside>
-        </div>
-      )}
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="instrument-btn-secondary flex w-full items-center justify-center gap-2 px-3 py-2.5 text-xs font-medium text-white hover:border-[#C83333]/60 min-h-[44px]"
+            >
+              <LogOut className="w-4 h-4 text-[#C83333] shrink-0" aria-hidden="true" />
+              Log Out
+            </button>
+          </div>
+        }
+      >
+        {renderGroupedNav(true)}
+      </InstrumentDrawer>
 
       {/* Main Content Shell */}
       <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
-        {/* Top Bar (Single Row, Clean, Opaque Background to Prevent Scroll Bleed) */}
-        <header className="sticky top-0 z-20 flex h-14 lg:h-16 items-center justify-between gap-4 border-b border-white/8 bg-[#0C0F14] px-4 lg:px-8 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
+        {/* Opaque Machined Console Top Bar */}
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-white/10 bg-[#0D1117] px-3 sm:px-5 lg:px-7 shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open navigation menu"
-              className="lg:hidden p-1.5 -ml-1.5 text-[#9BA6B8] hover:text-white"
+              aria-label="Open navigation drawer"
+              className="lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-[2px] border border-white/10 bg-[#121720] text-[#98A4B8] hover:text-white shrink-0"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-4 h-4" />
             </button>
-            <div className="text-sm font-medium text-[#E6EBF2] truncate">
-              <span className="text-[#6C788B] hidden sm:inline">RAMTi / </span>
-              <span>{activeNavLabel}</span>
+            <div className="flex items-center gap-1.5 text-[13px] font-medium text-[#E8EDF4] truncate">
+              <span className="font-display font-bold text-white hidden sm:inline">RAMTi</span>
+              <span className="text-[#4F5A6B] hidden sm:inline">/</span>
+              <span className="truncate">{activeNavLabel}</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             {accessState.mode === 'trial-active' && (
-              <>
-                <span
-                  className={`inline-flex items-center gap-1.5 font-mono tabular-nums text-[11px] sm:text-xs whitespace-nowrap ${
-                    accessState.trial.isWarning ? 'text-amber-300' : 'text-[#9BA6B8]'
-                  }`}
-                >
-                  <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>Trial: {accessState.trial.formattedRemaining}</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setTrialPinModalOpen(true)}
-                  className="hidden sm:inline-flex rounded-md border border-white/15 bg-[#1A212C] px-3 py-1.5 text-xs font-medium text-[#E6EBF2] hover:bg-[#232C3A] transition-colors whitespace-nowrap shrink-0"
-                >
-                  {registration?.pinLast4 ? `PIN •••• ${registration.pinLast4}` : 'Complete Registration'}
-                </button>
-              </>
+              <span
+                className={`hidden md:inline-flex items-center gap-1.5 rounded-[2px] border border-white/9 bg-[#080B0F] px-2.5 py-1 font-mono tabular-nums text-[11px] whitespace-nowrap ${
+                  accessState.trial.isWarning ? 'text-amber-300 border-amber-500/40' : 'text-[#98A4B8]'
+                }`}
+              >
+                <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span>{accessState.trial.formattedRemaining}</span>
+              </span>
             )}
+
             <PWAInstallButton compact />
+
             <button
               type="button"
               onClick={() => navigate('assistant')}
-              className="rounded-md bg-[#C83333] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#DC3C3C] transition-colors whitespace-nowrap shrink-0"
+              className="instrument-btn-primary px-3 py-1.5 text-xs font-semibold text-white whitespace-nowrap shrink-0 min-h-[34px]"
             >
               AI Console
             </button>
+
+            {/* Top-Bar Account Dropdown with Logout */}
+            <div className="relative" ref={accountMenuRef}>
+              <button
+                type="button"
+                onClick={() => setAccountMenuOpen((prev) => !prev)}
+                aria-expanded={accountMenuOpen}
+                aria-haspopup="menu"
+                aria-label="Open account menu"
+                className="instrument-btn-secondary inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#E8EDF4] min-h-[34px]"
+              >
+                <UserCircle2 className="w-4 h-4 text-[#98A4B8] shrink-0" aria-hidden="true" />
+                <span className="hidden xl:inline max-w-[120px] truncate">{userDisplayName}</span>
+                <ChevronDown className="w-3.5 h-3.5 text-[#647185] shrink-0" aria-hidden="true" />
+              </button>
+
+              {accountMenuOpen && (
+                <div
+                  role="menu"
+                  className="console-menu-pop absolute right-0 mt-1.5 w-64 rounded-[3px] border border-white/12 bg-[#11161E] shadow-[0_14px_38px_rgba(0,0,0,0.65)] overflow-hidden z-40"
+                >
+                  <div className="border-b border-white/8 bg-[#0A0E14] px-3.5 py-3">
+                    <p className="text-xs font-semibold text-white truncate">{userDisplayName}</p>
+                    <p className="mt-0.5 font-mono text-[10.5px] text-[#8A96A9] truncate">
+                      {user.email}
+                    </p>
+                    <p className="mt-1.5 font-mono tabular-nums text-[10.5px] text-[#98A4B8]">
+                      Access: <span className="text-white">{accessBadgeText}</span>
+                    </p>
+                  </div>
+                  <div className="p-1.5 space-y-0.5">
+                    {accessState.mode === 'trial-active' && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          setTrialPinModalOpen(true);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-[2px] px-2.5 py-2 text-xs text-[#E8EDF4] hover:bg-[#1A2230] text-left"
+                      >
+                        <KeyRound className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
+                        <span>{registration?.pinLast4 ? `Update PIN (•••• ${registration.pinLast4})` : 'Complete 8-Digit PIN'}</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => navigate('settings')}
+                      className="flex w-full items-center gap-2 rounded-[2px] px-2.5 py-2 text-xs text-[#E8EDF4] hover:bg-[#1A2230] text-left"
+                    >
+                      <SettingsIcon className="w-3.5 h-3.5 text-[#8A96A9] shrink-0" aria-hidden="true" />
+                      <span>Workstation Settings</span>
+                    </button>
+                    {isSuperAdmin && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => navigate('admin')}
+                        className="flex w-full items-center gap-2 rounded-[2px] px-2.5 py-2 text-xs text-[#E8EDF4] hover:bg-[#1A2230] text-left"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#C83333] shrink-0" aria-hidden="true" />
+                        <span>Super Admin Queue</span>
+                      </button>
+                    )}
+                    <div className="my-1 border-t border-white/8" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => void handleLogout()}
+                      className="flex w-full items-center gap-2 rounded-[2px] px-2.5 py-2 text-xs font-medium text-red-300 hover:bg-[#221316] hover:text-red-200 text-left"
+                    >
+                      <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Log Out</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
-        <main className="flex-1 px-4 py-6 lg:px-8 lg:py-8 max-w-[1380px] w-full mx-auto">
+        <main className="flex-1 px-4 py-5 lg:px-7 lg:py-6 max-w-[1400px] w-full mx-auto">
           {accessState.mode === 'trial-active' && accessState.trial.isWarning && (
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-500/35 bg-[#1A1610] px-4 py-3 text-xs text-amber-200">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[2px] border border-amber-500/40 bg-[#17130C] px-4 py-2.5 text-xs text-amber-200">
               <span>
                 Less than 5 minutes left in your 1-hour free trial. Submit your 8-digit PIN for Super Admin approval to keep access active.
               </span>
@@ -610,8 +845,11 @@ export default function App() {
               </button>
             </div>
           )}
+
           {!hydrated ? (
-            <div className="py-20 text-center text-xs text-[#6C788B]">Loading local IndexedDB workspace...</div>
+            <div className="py-20 text-center font-mono text-xs text-[#647185]">
+              Loading local IndexedDB workspace...
+            </div>
           ) : (
             <>
               {activeSection === 'dashboard' && (
@@ -727,15 +965,14 @@ export default function App() {
       <TrialPinModal
         open={trialPinModalOpen}
         onClose={() => setTrialPinModalOpen(false)}
-        defaultName={registration?.displayName || user.displayName || user.email?.split('@')[0] || 'RAMTi Engineer'}
+        defaultName={userDisplayName}
         defaultWorkshop={registration?.workshopName || ''}
         existingPinLast4={registration?.pinLast4}
         onSubmitPinRegistration={submitPinRegistration}
       />
 
-      {/* Offline Connectivity Banner */}
       {!isOnline && (
-        <div className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-md border border-amber-500/40 bg-[#1A212C] px-3.5 py-2 text-xs font-medium text-amber-200">
+        <div className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-[2px] border border-amber-500/40 bg-[#121720] px-3.5 py-2 text-xs font-medium text-amber-200 shadow-lg">
           <WifiOff className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
           Offline Mode — Local IndexedDB active; cloud Gemini paused.
         </div>

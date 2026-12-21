@@ -98,20 +98,26 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#0C0F14] text-[#E6EBF2]">
-      {/* Strict 3-Zone Top Bar Contract (Opaque sticky background to prevent scroll bleed) */}
-      <header className="sticky top-0 z-30 h-16 border-b border-white/8 bg-[#0C0F14]">
-        <div className="mx-auto flex h-full max-w-[1240px] items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen console-grid-bg text-[#E8EDF4]">
+      {/* Strict 3-Zone Opaque Console Header */}
+      <header className="sticky top-0 z-30 h-14 border-b border-white/10 bg-[#0D1117] shadow-[inset_0_-1px_0_rgba(255,255,255,0.03)]">
+        <div className="mx-auto flex h-full max-w-[1240px] items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
           <a
             href="#top"
-            className="font-display text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0"
+            className="flex items-center gap-2.5 font-display text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0"
           >
-            RAMTi
+            <img
+              src={RAMTI_LOGO}
+              alt="RAMTi Trademark Emblem"
+              referrerPolicy="no-referrer"
+              className="w-7 h-7 rounded-[2px] object-cover border border-white/15 bg-[#080B0F]"
+            />
+            <span>RAMTi</span>
           </a>
 
           <nav
             aria-label="Primary Landing Navigation"
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-[#9BA6B8]"
+            className="hidden md:flex items-center gap-6 text-xs font-medium text-[#98A4B8]"
           >
             <a href="#capabilities" className="hover:text-white transition-colors whitespace-nowrap shrink-0">
               Capabilities
@@ -131,7 +137,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
             type="button"
             onClick={() => void onStartGoogleTrial()}
             disabled={signingIn}
-            className="rounded-md bg-[#C83333] px-4 py-2 text-xs font-semibold text-white hover:bg-[#DC3C3C] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
+            className="instrument-btn-primary px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-60 whitespace-nowrap shrink-0"
           >
             {signingIn ? 'Signing In...' : 'Start 1-Hour Trial'}
           </button>
@@ -140,36 +146,32 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
 
       <main id="top">
         {/* Hero Split Section */}
-        <section className="mx-auto max-w-[1240px] px-4 pt-12 pb-10 sm:px-6 lg:px-8 lg:pt-16 lg:pb-14">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
+        <section className="mx-auto max-w-[1240px] px-4 pt-10 pb-10 sm:px-6 lg:px-8 lg:pt-14 lg:pb-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
             <div className="lg:col-span-6 flex flex-col justify-center">
-              <div className="flex items-center gap-3 mb-5">
-                <img
-                  src={RAMTI_LOGO}
-                  alt="RAMTi Trademark Emblem"
-                  referrerPolicy="no-referrer"
-                  className="w-9 h-9 rounded object-cover bg-[#131820]"
-                />
-                <span className="text-xs font-medium text-[#9BA6B8]">
-                  ECU Remapping Platform · Standalone PWA
-                </span>
+              <div className="flex items-center gap-2 text-[11px] font-mono text-[#7C8A9F] mb-4">
+                <span className="text-[#C83333] font-semibold">RAMTi</span>
+                <span className="text-white/20">/</span>
+                <span>ECU REMAPPING PLATFORM</span>
+                <span className="text-white/20">/</span>
+                <span>PWA</span>
               </div>
 
               <h1
                 className="font-display font-bold tracking-tight text-white leading-[1.08]"
-                style={{ fontSize: 'clamp(2.25rem, 4vw, 3.75rem)' }}
+                style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.5rem)' }}
               >
                 Precision ECU Analysis, Hybrid AI &amp; Map Pack Engineering
               </h1>
 
-              <p className="mt-5 text-[15px] sm:text-base leading-relaxed text-[#9BA6B8] max-w-[54ch]">
+              <p className="mt-4 text-[15px] leading-relaxed text-[#98A4B8] max-w-[54ch]">
                 Inspect original and comparison binary files, parse A2L/JSON/CSV map packs, run
                 SHA-256 and CRC32 integrity verification, and visualize gasoline or diesel
-                calibration surfaces from one offline-ready workstation.
+                calibration surfaces from one offline-ready instrument console.
               </p>
 
               {hasUnverifiedEmail && (
-                <div className="mt-5 rounded-md border border-amber-500/35 bg-[#1A212C] px-4 py-3 text-xs text-amber-200">
+                <div className="mt-5 rounded-[2px] border border-amber-500/40 bg-[#1A1610] px-4 py-3 text-xs text-amber-200">
                   Your Google email ({signedInEmail}) is not yet verified. Verify your address or
                   sign in with a verified Google account to start your trial.
                   {onSignOut && (
@@ -185,55 +187,55 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
               )}
 
               {authError && (
-                <div className="mt-5 rounded-md border border-[#C83333]/50 bg-[#1A1214] px-4 py-3 text-xs text-red-200">
+                <div className="mt-5 rounded-[2px] border border-[#C83333]/50 bg-[#1B1113] px-4 py-3 text-xs text-red-200">
                   {authError}
                 </div>
               )}
 
-              <div className="mt-8 flex flex-wrap items-center gap-4">
+              <div className="mt-7 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={() => void onStartGoogleTrial()}
                   disabled={signingIn}
-                  className="inline-flex items-center justify-center gap-2 rounded-md bg-[#C83333] px-6 py-3 text-sm font-semibold text-white hover:bg-[#DC3C3C] disabled:opacity-60 transition-colors min-h-[44px] whitespace-nowrap"
+                  className="instrument-btn-primary inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60 min-h-[42px] whitespace-nowrap"
                 >
                   <span>{signingIn ? 'Opening Google Sign-In...' : 'Start 1-Hour Free Trial with Google'}</span>
                   <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                 </button>
                 <a
                   href="#register"
-                  className="text-sm font-medium text-[#9BA6B8] hover:text-white underline underline-offset-4 transition-colors whitespace-nowrap py-2"
+                  className="instrument-btn-secondary inline-flex items-center justify-center px-4 py-2.5 text-xs font-semibold text-[#E8EDF4] min-h-[42px] whitespace-nowrap"
                 >
                   Register with 8-Digit PIN
                 </a>
               </div>
 
-              <p className="mt-4 text-xs text-[#6C788B]">
-                60-minute full access starts on first verified Google Sign-In. Ongoing access requires Super Admin approval.
+              <p className="mt-3.5 text-[11px] font-mono text-[#647185]">
+                60-minute access begins on first verified Google Sign-In. Continued access requires Super Admin approval.
               </p>
             </div>
 
-            <div className="lg:col-span-6 relative overflow-hidden rounded-lg border border-white/10 bg-[#131820] min-h-[280px] lg:min-h-[420px]">
+            <div className="lg:col-span-6 instrument-panel relative overflow-hidden min-h-[280px] lg:min-h-[400px]">
               {!heroImgFailed ? (
                 <img
                   src={HERO_PCB_IMAGE}
                   alt="Macro view of automotive ECU circuit board on dark engineering bench"
                   referrerPolicy="no-referrer"
                   onError={() => setHeroImgFailed(true)}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover opacity-90"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#131820] to-[#0C0F14] p-8 text-center">
-                  <Cpu className="w-12 h-12 text-[#6C788B]" aria-hidden="true" />
+                <div className="flex h-full w-full items-center justify-center bg-[#0D1117] p-8 text-center">
+                  <Cpu className="w-12 h-12 text-[#647185]" aria-hidden="true" />
                 </div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0C0F14]/90 via-[#0C0F14]/25 to-transparent" />
-              <div className="absolute bottom-0 inset-x-0 p-6 flex items-end justify-between gap-4">
+              <div className="absolute inset-0 bg-gradient-to-t from-[#080B0F]/92 via-[#080B0F]/20 to-transparent" />
+              <div className="absolute bottom-0 inset-x-0 border-t border-white/10 bg-[#080B0F]/85 backdrop-blur-[2px] px-5 py-3 flex items-center justify-between gap-4">
                 <div>
-                  <p className="text-xs font-medium text-[#E6EBF2]">
+                  <p className="text-xs font-semibold text-[#E8EDF4]">
                     Gasoline &amp; Diesel Reference Coverage
                   </p>
-                  <p className="mt-0.5 text-xs text-[#9BA6B8]">
+                  <p className="mt-0.5 text-[11px] font-mono text-[#98A4B8]">
                     Bosch · Denso · Delphi · Continental · Siemens / VDO
                   </p>
                 </div>
@@ -241,50 +243,51 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
             </div>
           </div>
 
-          {/* Full-Width Factual Coverage Strip */}
-          <div className="mt-10 grid grid-cols-2 lg:grid-cols-4 border-y border-white/10 divide-y lg:divide-y-0 lg:divide-x divide-white/10">
-            <div className="py-5 pr-4">
-              <p className="font-mono tabular-nums text-2xl font-semibold text-white">8</p>
-              <p className="mt-1 text-xs text-[#9BA6B8]">ECU Reference Families</p>
+          {/* Ruled Technical Coverage Strip */}
+          <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="instrument-well px-4 py-3.5">
+              <p className="font-mono tabular-nums text-2xl font-bold text-white">8</p>
+              <p className="mt-1 text-[11px] font-mono text-[#7C8A9F]">ECU REFERENCE FAMILIES</p>
             </div>
-            <div className="py-5 lg:px-6">
-              <p className="font-mono tabular-nums text-2xl font-semibold text-white">20</p>
-              <p className="mt-1 text-xs text-[#9BA6B8]">MD1CP004 Taxonomy Categories</p>
+            <div className="instrument-well px-4 py-3.5">
+              <p className="font-mono tabular-nums text-2xl font-bold text-white">20</p>
+              <p className="mt-1 text-[11px] font-mono text-[#7C8A9F]">MD1CP004 CATEGORIES</p>
             </div>
-            <div className="py-5 pr-4 lg:px-6">
-              <p className="font-mono tabular-nums text-2xl font-semibold text-white">60 min</p>
-              <p className="mt-1 text-xs text-[#9BA6B8]">Server-Tracked Free Trial</p>
+            <div className="instrument-well px-4 py-3.5">
+              <p className="font-mono tabular-nums text-2xl font-bold text-white">60 min</p>
+              <p className="mt-1 text-[11px] font-mono text-[#7C8A9F]">SERVER-TRACKED TRIAL</p>
             </div>
-            <div className="py-5 lg:pl-6">
-              <p className="font-display text-xl font-semibold text-white">Offline-First</p>
-              <p className="mt-1 text-xs text-[#9BA6B8]">Local IndexedDB &amp; Cloud Sync</p>
+            <div className="instrument-well px-4 py-3.5">
+              <p className="font-display text-lg font-bold text-white">Offline-First</p>
+              <p className="mt-1 text-[11px] font-mono text-[#7C8A9F]">INDEXEDDB &amp; CLOUD SYNC</p>
             </div>
           </div>
         </section>
 
-        {/* Asymmetric Capabilities Bento */}
-        <section id="capabilities" className="scroll-mt-20 mx-auto max-w-[1240px] px-4 py-14 sm:px-6 lg:px-8 border-t border-white/8">
+        {/* Capabilities Bento */}
+        <section id="capabilities" className="scroll-mt-20 mx-auto max-w-[1240px] px-4 py-12 sm:px-6 lg:px-8 border-t border-white/10">
           <div className="max-w-2xl">
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
+            <p className="text-[11px] font-mono text-[#C83333] uppercase">System Architecture</p>
+            <h2 className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-white">
               Engineering tools built for traceable verification
             </h2>
-            <p className="mt-3 text-sm sm:text-[15px] text-[#9BA6B8] leading-relaxed">
-              Every module separates measured logs, calculated estimates, and unverified sandbox models so calibration decisions stay grounded in traceable files.
+            <p className="mt-2.5 text-sm text-[#98A4B8] leading-relaxed">
+              Every module separates measured logs, calculated estimates, and unverified sandbox models so calibration decisions remain anchored to verifiable files.
             </p>
           </div>
 
-          <div className="mt-10 grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 rounded-lg border border-white/10 bg-[#131820] overflow-hidden flex flex-col justify-between">
-              <div className="p-6 sm:p-8">
-                <p className="text-xs font-mono text-[#9BA6B8]">01. Map Packs &amp; Checksum Safety</p>
-                <h3 className="mt-2 text-xl font-semibold text-white">
+          <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div className="lg:col-span-2 instrument-panel overflow-hidden flex flex-col justify-between">
+              <div className="p-6">
+                <p className="text-[11px] font-mono text-[#7C8A9F]">01 // MAP PACKS &amp; CHECKSUM SAFETY</p>
+                <h3 className="mt-2 text-lg font-bold text-white">
                   A2L, JSON &amp; CSV parser with proprietary safety gating
                 </h3>
-                <p className="mt-2 text-sm text-[#9BA6B8] leading-relaxed max-w-[60ch]">
-                  Import licensed definition files into a searchable folder browser, compute real SHA-256 and IEEE 802.3 CRC32 hashes, and block unsupported Bosch, Delphi, and Siemens checksum writes without external plugins.
+                <p className="mt-2 text-xs sm:text-sm text-[#98A4B8] leading-relaxed max-w-[60ch]">
+                  Import licensed definition files into a searchable folder tree, compute real SHA-256 and IEEE 802.3 CRC32 hashes, and block unsupported Bosch, Delphi, and Siemens checksum writes without external plugins.
                 </p>
               </div>
-              <div className="relative h-48 sm:h-56 border-t border-white/8 bg-[#0C0F14]">
+              <div className="relative h-48 border-t border-white/10 bg-[#080B0F]">
                 {!turboImgFailed ? (
                   <img
                     src={TURBO_IMAGE}
@@ -295,113 +298,114 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center">
-                    <FolderTree className="w-10 h-10 text-[#6C788B]" aria-hidden="true" />
+                    <FolderTree className="w-10 h-10 text-[#647185]" aria-hidden="true" />
                   </div>
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#131820] via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#121720] via-transparent to-transparent" />
               </div>
             </div>
 
-            <div className="rounded-lg border border-white/10 bg-[#131820] p-6 sm:p-8 flex flex-col justify-between">
+            <div className="instrument-panel p-6 flex flex-col justify-between">
               <div>
-                <p className="text-xs font-mono text-[#9BA6B8]">02. 2D &amp; 3D Surfaces</p>
-                <h3 className="mt-2 text-xl font-semibold text-white">
+                <p className="text-[11px] font-mono text-[#7C8A9F]">02 // 2D &amp; 3D SURFACES</p>
+                <h3 className="mt-2 text-lg font-bold text-white">
                   Interactive calibration inspection
                 </h3>
-                <p className="mt-2 text-sm text-[#9BA6B8] leading-relaxed">
+                <p className="mt-2 text-xs sm:text-sm text-[#98A4B8] leading-relaxed">
                   Compare original versus comparison tables across diesel boost, rail pressure, gasoline spark advance, and lambda maps in 2D heatmaps and WebGL 3D surfaces.
                 </p>
               </div>
-              <div className="mt-6 pt-5 border-t border-white/8 text-xs text-[#6C788B] flex items-center gap-2">
+              <div className="mt-6 pt-4 border-t border-white/8 text-[11px] font-mono text-[#7C8A9F] flex items-center gap-2">
                 <Layers className="w-4 h-4 text-[#C83333] shrink-0" aria-hidden="true" />
-                <span>Explicit original vs. comparison deltas</span>
+                <span>Original vs. comparison deltas</span>
               </div>
             </div>
 
-            <div className="rounded-lg border border-white/10 bg-[#131820] p-6 sm:p-8">
-              <p className="text-xs font-mono text-[#9BA6B8]">03. Hybrid AI Router</p>
-              <h3 className="mt-2 text-lg font-semibold text-white">
+            <div className="instrument-panel p-6">
+              <p className="text-[11px] font-mono text-[#7C8A9F]">03 // HYBRID AI ROUTER</p>
+              <h3 className="mt-2 text-base font-bold text-white">
                 Google Gemini &amp; local Ollama orchestration
               </h3>
-              <p className="mt-2 text-sm text-[#9BA6B8] leading-relaxed">
+              <p className="mt-2 text-xs sm:text-sm text-[#98A4B8] leading-relaxed">
                 Routes advanced technical reasoning to Gemini through the backend proxy and keeps private document Q&amp;A local on Ollama—never substituting silently when offline.
               </p>
             </div>
 
-            <div className="lg:col-span-2 rounded-lg border border-white/10 bg-[#131820] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div className="lg:col-span-2 instrument-panel p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
               <div>
-                <p className="text-xs font-mono text-[#9BA6B8]">04. File Integrity &amp; Hardware Boundaries</p>
-                <h3 className="mt-2 text-lg font-semibold text-white">
+                <p className="text-[11px] font-mono text-[#7C8A9F]">04 // FILE INTEGRITY &amp; HARDWARE BOUNDARIES</p>
+                <h3 className="mt-2 text-base font-bold text-white">
                   Binary comparison without speculative flashing claims
                 </h3>
-                <p className="mt-2 text-sm text-[#9BA6B8] leading-relaxed max-w-[58ch]">
+                <p className="mt-2 text-xs sm:text-sm text-[#98A4B8] leading-relaxed max-w-[58ch]">
                   Original BIN/FULL FLASH/EEPROM uploads stay preserved in IndexedDB with cryptographic digests. RAMTi clearly separates diagnostic OBD-II tools from validated bench programmers.
                 </p>
               </div>
-              <div className="shrink-0 flex items-center gap-2 text-xs text-[#E6EBF2]">
-                <ShieldCheck className="w-5 h-5 text-emerald-500" aria-hidden="true" />
-                <span className="whitespace-nowrap">SHA-256 Preserved</span>
+              <div className="instrument-well shrink-0 px-3 py-2 flex items-center gap-2 text-xs font-mono text-[#E8EDF4]">
+                <ShieldCheck className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+                <span className="whitespace-nowrap">SHA-256 PRESERVED</span>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Workflow & 1-Hour Free Trial Section */}
-        <section id="workflow" className="scroll-mt-20 mx-auto max-w-[1240px] px-4 py-14 sm:px-6 lg:px-8 border-t border-white/8">
-          <div id="trial" className="scroll-mt-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+        {/* Workflow & 1-Hour Free Trial + 8-Digit PIN Registration */}
+        <section id="workflow" className="scroll-mt-20 mx-auto max-w-[1240px] px-4 py-12 sm:px-6 lg:px-8 border-t border-white/10">
+          <div id="trial" className="scroll-mt-20 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-5">
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
-                How the 1-hour free trial and PIN approval work
+              <p className="text-[11px] font-mono text-[#C83333] uppercase">Access Control</p>
+              <h2 className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-white">
+                1-hour free trial &amp; 8&#8209;digit PIN approval
               </h2>
-              <p className="mt-3 text-sm text-[#9BA6B8] leading-relaxed">
-                Evaluate the full RAMTi workstation immediately after Google sign-in. To keep access active after 60 minutes, submit your chosen 8-digit numeric PIN for Super Admin review.
+              <p className="mt-2.5 text-sm text-[#98A4B8] leading-relaxed">
+                Evaluate the full RAMTi console immediately after Google sign-in. To keep access active after 60 minutes, submit your chosen 8-digit numeric PIN for Super Admin verification.
               </p>
 
-              <div className="mt-8 space-y-6">
-                <div className="border-b border-white/8 pb-5">
-                  <p className="font-mono text-xs text-[#C83333]">01. Start Your 60-Minute Trial</p>
-                  <p className="mt-1 text-sm text-[#E6EBF2] font-medium">Sign in with a verified Google account</p>
-                  <p className="mt-1 text-xs text-[#9BA6B8]">
+              <div className="mt-6 divide-y divide-white/8 border-y border-white/10">
+                <div className="py-4">
+                  <p className="font-mono text-[11px] text-[#C83333]">STEP 01</p>
+                  <p className="mt-1 text-sm text-white font-semibold">Start your 60-minute trial</p>
+                  <p className="mt-1 text-xs text-[#98A4B8]">
                     Your trial window begins automatically using a server-recorded timestamp that cannot be reset from device settings.
                   </p>
                 </div>
 
-                <div className="border-b border-white/8 pb-5">
-                  <p className="font-mono text-xs text-[#C83333]">02. Choose Your 8-Digit Registration PIN</p>
-                  <p className="mt-1 text-sm text-[#E6EBF2] font-medium">Submit your numeric verification code</p>
-                  <p className="mt-1 text-xs text-[#9BA6B8]">
-                    RAMTi hashes your 8-digit PIN with SHA-256 and stores only the digest plus the last 4 digits for identification.
+                <div className="py-4">
+                  <p className="font-mono text-[11px] text-[#C83333]">STEP 02</p>
+                  <p className="mt-1 text-sm text-white font-semibold">Choose your 8-digit registration PIN</p>
+                  <p className="mt-1 text-xs text-[#98A4B8]">
+                    RAMTi hashes your 8-digit PIN with a per-account salt (SHA-256) and stores only the digest plus the last 4 digits.
                   </p>
                 </div>
 
-                <div>
-                  <p className="font-mono text-xs text-[#C83333]">03. Super Admin Approval</p>
-                  <p className="mt-1 text-sm text-[#E6EBF2] font-medium">Instant live unlock once approved</p>
-                  <p className="mt-1 text-xs text-[#9BA6B8]">
-                    Share your 8-digit PIN directly with the RAMTi Super Admin. Once confirmed and approved, your workstation stays unlocked in real time.
+                <div className="py-4">
+                  <p className="font-mono text-[11px] text-[#C83333]">STEP 03</p>
+                  <p className="mt-1 text-sm text-white font-semibold">Super Admin approval</p>
+                  <p className="mt-1 text-xs text-[#98A4B8]">
+                    Share your 8-digit PIN directly with the RAMTi Super Admin. Once verified and approved, your console unlocks automatically.
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Interactive 8-Digit PIN Registration Card */}
-            <div id="register" className="scroll-mt-20 lg:col-span-7 rounded-lg border border-white/10 bg-[#131820] p-6 sm:p-8">
-              <div className="flex items-start justify-between gap-4 border-b border-white/8 pb-5">
+            {/* Interactive 8-Digit PIN Registration Panel */}
+            <div id="register" className="scroll-mt-20 lg:col-span-7 instrument-panel overflow-hidden">
+              <div className="flex items-center justify-between gap-4 border-b border-white/10 bg-[#151B25] px-6 py-4">
                 <div>
-                  <h3 className="font-display text-xl font-bold text-white">
+                  <h3 className="font-display text-base font-bold text-white">
                     8-Digit PIN Registration
                   </h3>
-                  <p className="mt-1 text-xs text-[#9BA6B8]">
-                    Choose a personal 8-digit numeric PIN to request ongoing RAMTi workstation access.
+                  <p className="mt-0.5 text-xs text-[#98A4B8]">
+                    Request ongoing RAMTi workstation access linked to your verified Google account.
                   </p>
                 </div>
-                <Lock className="w-5 h-5 text-[#6C788B] shrink-0 mt-0.5" aria-hidden="true" />
+                <Lock className="w-4 h-4 text-[#C83333] shrink-0" aria-hidden="true" />
               </div>
 
-              <form onSubmit={handlePinFormSubmit} className="mt-6 space-y-5">
+              <form onSubmit={handlePinFormSubmit} className="p-6 space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="reg-display-name" className="block text-xs font-medium text-[#9BA6B8] mb-1.5">
+                    <label htmlFor="reg-display-name" className="block text-[11px] font-mono uppercase text-[#98A4B8] mb-1.5">
                       Full Name
                     </label>
                     <input
@@ -411,12 +415,12 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
                       placeholder="e.g. Marco Santos"
-                      className="w-full rounded-md border border-white/12 bg-[#0C0F14] px-3.5 py-2.5 text-sm text-white placeholder:text-[#4F5A6B] focus:border-[#C83333] focus:outline-none min-h-[44px]"
+                      className="instrument-well w-full px-3.5 py-2.5 text-sm text-white placeholder:text-[#4F5A6B] focus:border-[#C83333] focus:outline-none min-h-[42px]"
                     />
                   </div>
                   <div>
-                    <label htmlFor="reg-workshop" className="block text-xs font-medium text-[#9BA6B8] mb-1.5">
-                      Workshop / Lab Name (Optional)
+                    <label htmlFor="reg-workshop" className="block text-[11px] font-mono uppercase text-[#98A4B8] mb-1.5">
+                      Workshop / Lab Name
                     </label>
                     <input
                       id="reg-workshop"
@@ -425,7 +429,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                       value={workshopName}
                       onChange={(e) => setWorkshopName(e.target.value)}
                       placeholder="e.g. Precision Diesel Lab"
-                      className="w-full rounded-md border border-white/12 bg-[#0C0F14] px-3.5 py-2.5 text-sm text-white placeholder:text-[#4F5A6B] focus:border-[#C83333] focus:outline-none min-h-[44px]"
+                      className="instrument-well w-full px-3.5 py-2.5 text-sm text-white placeholder:text-[#4F5A6B] focus:border-[#C83333] focus:outline-none min-h-[42px]"
                     />
                   </div>
                 </div>
@@ -433,11 +437,11 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label htmlFor="reg-pin" className="text-xs font-medium text-[#9BA6B8]">
+                      <label htmlFor="reg-pin" className="text-[11px] font-mono uppercase text-[#98A4B8]">
                         8-Digit Numeric PIN
                       </label>
-                      <span className={`font-mono tabular-nums text-[11px] ${pinValid ? 'text-emerald-400' : 'text-[#6C788B]'}`}>
-                        {pin.length} / 8 digits
+                      <span className={`font-mono tabular-nums text-[11px] ${pinValid ? 'text-emerald-400' : 'text-[#647185]'}`}>
+                        {pin.length} / 8
                       </span>
                     </div>
                     <div className="relative">
@@ -450,13 +454,13 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                         value={pin}
                         onChange={(e) => setPin(sanitizePinInput(e.target.value))}
                         placeholder="00000000"
-                        className="w-full rounded-md border border-white/12 bg-[#0C0F14] px-3.5 pr-11 py-2.5 font-mono tabular-nums tracking-[0.22em] text-sm text-white placeholder:text-[#4F5A6B] placeholder:tracking-[0.22em] focus:border-[#C83333] focus:outline-none min-h-[44px]"
+                        className="instrument-well w-full px-3.5 pr-11 py-2.5 font-mono tabular-nums tracking-[0.22em] text-sm text-white placeholder:text-[#4F5A6B] placeholder:tracking-[0.22em] focus:border-[#C83333] focus:outline-none min-h-[42px]"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPin((prev) => !prev)}
                         aria-label={showPin ? 'Hide 8-digit PIN' : 'Show 8-digit PIN'}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-[#6C788B] hover:text-white"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-[#647185] hover:text-white"
                       >
                         {showPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -465,12 +469,12 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
 
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label htmlFor="reg-pin-confirm" className="text-xs font-medium text-[#9BA6B8]">
+                      <label htmlFor="reg-pin-confirm" className="text-[11px] font-mono uppercase text-[#98A4B8]">
                         Confirm 8-Digit PIN
                       </label>
                       {confirmPin.length > 0 && (
-                        <span className={`text-[11px] ${pinsMatch ? 'text-emerald-400' : 'text-red-400'}`}>
-                          {pinsMatch ? 'PINs match' : 'Mismatch'}
+                        <span className={`text-[11px] font-mono ${pinsMatch ? 'text-emerald-400' : 'text-red-400'}`}>
+                          {pinsMatch ? 'MATCH' : 'MISMATCH'}
                         </span>
                       )}
                     </div>
@@ -483,19 +487,19 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                       value={confirmPin}
                       onChange={(e) => setConfirmPin(sanitizePinInput(e.target.value))}
                       placeholder="00000000"
-                      className="w-full rounded-md border border-white/12 bg-[#0C0F14] px-3.5 py-2.5 font-mono tabular-nums tracking-[0.22em] text-sm text-white placeholder:text-[#4F5A6B] placeholder:tracking-[0.22em] focus:border-[#C83333] focus:outline-none min-h-[44px]"
+                      className="instrument-well w-full px-3.5 py-2.5 font-mono tabular-nums tracking-[0.22em] text-sm text-white placeholder:text-[#4F5A6B] placeholder:tracking-[0.22em] focus:border-[#C83333] focus:outline-none min-h-[42px]"
                     />
                   </div>
                 </div>
 
                 {formError && (
-                  <p role="alert" className="text-xs text-red-300 bg-[#1A1214] border border-[#C83333]/40 rounded-md px-3.5 py-2.5">
+                  <p role="alert" className="text-xs text-red-200 bg-[#1B1113] border border-[#C83333]/45 rounded-[2px] px-3.5 py-2.5">
                     {formError}
                   </p>
                 )}
 
                 {formSuccess && (
-                  <p className="flex items-center gap-2 text-xs text-emerald-300 bg-[#0F1B15] border border-emerald-600/35 rounded-md px-3.5 py-2.5">
+                  <p className="flex items-center gap-2 text-xs text-emerald-300 bg-[#0A130F] border border-emerald-600/40 rounded-[2px] px-3.5 py-2.5">
                     <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>{formSuccess}</span>
                   </p>
@@ -505,7 +509,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                   <button
                     type="submit"
                     disabled={submitting || signingIn}
-                    className="rounded-md bg-[#C83333] px-6 py-3 text-sm font-semibold text-white hover:bg-[#DC3C3C] disabled:opacity-60 transition-colors min-h-[44px] whitespace-nowrap"
+                    className="instrument-btn-primary px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60 min-h-[42px] whitespace-nowrap"
                   >
                     {submitting ? 'Submitting Registration...' : 'Submit Registration Request'}
                   </button>
@@ -514,15 +518,15 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                       type="button"
                       onClick={() => void onStartGoogleTrial()}
                       disabled={signingIn}
-                      className="rounded-md border border-white/15 bg-[#1A212C] px-5 py-3 text-sm font-medium text-[#E6EBF2] hover:bg-[#232C3A] disabled:opacity-60 transition-colors min-h-[44px] whitespace-nowrap"
+                      className="instrument-btn-secondary px-4 py-2.5 text-xs font-semibold text-[#E8EDF4] disabled:opacity-60 min-h-[42px] whitespace-nowrap"
                     >
                       Sign In with Google First
                     </button>
                   )}
                 </div>
 
-                <p className="text-[11px] text-[#6C788B]">
-                  Security note: Your 8-digit PIN is hashed with a unique per-account salt (SHA-256) in your browser before storage. Only the hash and last 4 digits are saved to Firestore.
+                <p className="text-[11px] font-mono text-[#647185]">
+                  Your 8-digit PIN is hashed with a unique per-account salt (SHA-256) in your browser before storage. Only the hash and last 4 digits are saved to Firestore.
                 </p>
               </form>
             </div>
@@ -530,21 +534,21 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
         </section>
       </main>
 
-      {/* Quiet Footer */}
-      <footer className="border-t border-white/8 bg-[#0A0D12]">
-        <div className="mx-auto flex max-w-[1240px] flex-col sm:flex-row items-start sm:items-center justify-between gap-4 px-4 py-8 sm:px-6 lg:px-8 text-xs text-[#6C788B]">
-          <div className="flex items-center gap-3">
+      {/* Quiet Console Footer */}
+      <footer className="border-t border-white/10 bg-[#0A0E14]">
+        <div className="mx-auto flex max-w-[1240px] flex-col sm:flex-row items-start sm:items-center justify-between gap-4 px-4 py-7 sm:px-6 lg:px-8 text-xs text-[#647185]">
+          <div className="flex items-center gap-2.5">
             <img
               src={RAMTI_LOGO}
               alt="RAMTi Emblem"
               referrerPolicy="no-referrer"
-              className="w-6 h-6 rounded object-cover"
+              className="w-6 h-6 rounded-[2px] object-cover border border-white/10"
             />
-            <span className="font-display font-semibold text-[#E6EBF2]">RAMTi</span>
+            <span className="font-display font-bold text-[#E8EDF4]">RAMTi</span>
             <span aria-hidden="true">·</span>
-            <span>Automotive ECU Remapping Platform</span>
+            <span className="font-mono text-[11px]">Automotive ECU Remapping Platform</span>
           </div>
-          <p className="max-w-md sm:text-right">
+          <p className="max-w-md sm:text-right text-[11px]">
             All AI interpretations and calibration views require independent engineering verification before any physical ECU operation.
           </p>
         </div>

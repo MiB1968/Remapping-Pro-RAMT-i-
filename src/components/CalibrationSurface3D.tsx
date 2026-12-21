@@ -359,22 +359,22 @@ export const CalibrationSurface3D: React.FC<CalibrationSurface3DProps> = ({
 
   if (webglError) {
     return (
-      <div className="flex h-[440px] items-center justify-center rounded-lg border border-white/10 bg-[#0C0F14] p-6 text-center">
+      <div className="instrument-well flex h-[440px] items-center justify-center p-6 text-center">
         <div>
-          <p className="text-sm font-medium text-[#E6EBF2]">3D Surface Unavailable</p>
-          <p className="mt-1 text-xs text-[#9BA6B8]">{webglError} Use the 2D table view to inspect cell values.</p>
+          <p className="text-sm font-medium text-[#E8EDF4]">3D Surface Unavailable</p>
+          <p className="mt-1 text-xs text-[#98A4B8]">{webglError} Use the 2D table view to inspect cell values.</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="relative h-[460px] w-full overflow-hidden rounded-lg border border-white/10 bg-[#0C0F14]">
+    <div className="instrument-panel relative h-[460px] w-full overflow-hidden bg-[#080B0F]">
       <div ref={mountRef} data-testid="calibration-3d-canvas" className="h-full w-full" />
 
       {/* Minimal top-left metadata overlay (solid rgba, no backdrop-blur over WebGL) */}
-      <div className="pointer-events-none absolute top-3 left-3 rounded-md border border-white/10 bg-[#131820]/92 px-3 py-1.5 text-xs text-[#9BA6B8]">
-        <span className="font-semibold text-[#E6EBF2]">{map.category}</span>
+      <div className="pointer-events-none absolute top-3 left-3 rounded-[2px] border border-white/10 bg-[#0D1117]/95 px-3 py-1.5 text-xs text-[#98A4B8]">
+        <span className="font-semibold text-[#E8EDF4]">{map.category}</span>
         <span className="mx-2 text-white/25">·</span>
         <span className="font-mono tabular-nums">
           {map.xAxisUnit} × {map.yAxisUnit} → {map.zUnit}
@@ -386,22 +386,22 @@ export const CalibrationSurface3D: React.FC<CalibrationSurface3DProps> = ({
         <button
           type="button"
           onClick={() => setDockOpen((v) => !v)}
-          className="mb-1 inline-flex items-center gap-1.5 rounded-md border border-white/12 bg-[#131820]/95 px-3 py-1 text-[11px] font-medium text-[#9BA6B8] hover:text-white transition-colors"
+          className="mb-1 inline-flex items-center gap-1.5 rounded-[2px] border border-white/12 bg-[#0D1117]/95 px-3 py-1 text-[11px] font-mono text-[#98A4B8] hover:text-white transition-colors"
         >
           {dockOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronUp className="w-3 h-3" />}
           {dockOpen ? 'Hide Controls' : 'Show Controls'}
         </button>
 
         {dockOpen && (
-          <div className="flex flex-wrap items-center justify-center gap-2 rounded-lg border border-white/12 bg-[#131820]/95 px-3 py-2">
-            <div className="flex items-center gap-1 rounded-md bg-[#0C0F14] p-0.5">
+          <div className="flex flex-wrap items-center justify-center gap-2 rounded-[2px] border border-white/12 bg-[#0D1117]/95 px-3 py-2">
+            <div className="flex items-center gap-1 rounded-[2px] bg-[#080B0F] p-0.5">
               {(['original', 'comparison', 'delta'] as SurfaceMode[]).map((m) => (
                 <button
                   key={m}
                   type="button"
                   onClick={() => onModeChange(m)}
-                  className={`rounded px-2.5 py-1 text-xs font-medium capitalize transition-colors whitespace-nowrap ${
-                    mode === m ? 'bg-[#C83333] text-white' : 'text-[#9BA6B8] hover:text-white'
+                  className={`rounded-[2px] px-2.5 py-1 text-xs font-medium capitalize transition-colors whitespace-nowrap ${
+                    mode === m ? 'bg-[#C83333] text-white' : 'text-[#98A4B8] hover:text-white'
                   }`}
                 >
                   {m}
@@ -412,10 +412,10 @@ export const CalibrationSurface3D: React.FC<CalibrationSurface3DProps> = ({
             <button
               type="button"
               onClick={() => setWireframe((w) => !w)}
-              className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+              className={`rounded-[2px] border px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
                 wireframe
-                  ? 'border-white/25 bg-[#1A212C] text-white'
-                  : 'border-white/10 bg-[#0C0F14] text-[#9BA6B8] hover:text-white'
+                  ? 'border-white/25 bg-[#18202C] text-white'
+                  : 'border-white/10 bg-[#080B0F] text-[#98A4B8] hover:text-white'
               }`}
             >
               Mesh Grid
@@ -425,21 +425,21 @@ export const CalibrationSurface3D: React.FC<CalibrationSurface3DProps> = ({
               <button
                 type="button"
                 onClick={() => setCameraPreset('iso')}
-                className="rounded px-2 py-1 text-xs text-[#9BA6B8] hover:bg-[#1A212C] hover:text-white whitespace-nowrap"
+                className="rounded-[2px] px-2 py-1 text-xs font-mono text-[#98A4B8] hover:bg-[#18202C] hover:text-white whitespace-nowrap"
               >
                 Iso
               </button>
               <button
                 type="button"
                 onClick={() => setCameraPreset('top')}
-                className="rounded px-2 py-1 text-xs text-[#9BA6B8] hover:bg-[#1A212C] hover:text-white whitespace-nowrap"
+                className="rounded-[2px] px-2 py-1 text-xs font-mono text-[#98A4B8] hover:bg-[#18202C] hover:text-white whitespace-nowrap"
               >
                 Top
               </button>
               <button
                 type="button"
                 onClick={() => setCameraPreset('side')}
-                className="rounded px-2 py-1 text-xs text-[#9BA6B8] hover:bg-[#1A212C] hover:text-white whitespace-nowrap"
+                className="rounded-[2px] px-2 py-1 text-xs font-mono text-[#98A4B8] hover:bg-[#18202C] hover:text-white whitespace-nowrap"
               >
                 Side
               </button>
@@ -447,7 +447,7 @@ export const CalibrationSurface3D: React.FC<CalibrationSurface3DProps> = ({
                 type="button"
                 onClick={() => setCameraPreset('iso')}
                 aria-label="Reset 3D camera"
-                className="rounded p-1 text-[#9BA6B8] hover:bg-[#1A212C] hover:text-white"
+                className="rounded-[2px] p-1 text-[#98A4B8] hover:bg-[#18202C] hover:text-white"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>

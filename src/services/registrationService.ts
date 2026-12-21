@@ -22,7 +22,7 @@ import {
   hashRegistrationPin,
   isValidRegistrationPin,
 } from '../utils/accessControl';
-import { OperationType, db, handleFirestoreError } from './firebase';
+import { OperationType, auth, db, handleFirestoreError } from './firebase';
 
 const MAX_EXTRA_TRIAL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -217,6 +217,10 @@ export async function applyAdminDecision(params: {
   reviewNote?: string;
 }): Promise<void> {
   const { targetUserId, adminEmail, nextStatus, extraTrialMs, reviewNote } = params;
+  const reviewerEmail = clamp(auth.currentUser?.email || adminEmail, 254);
+  if (!reviewerEmail) {
+    throw new Error('Verified Super Admin email session is required to review registrations.');
+  }
   const path = `registrations/${targetUserId}`;
   const ref = doc(db, path);
   const clampedExtra = Math.max(0, Math.min(MAX_EXTRA_TRIAL_MS, Math.floor(extraTrialMs)));
@@ -226,7 +230,7 @@ export async function applyAdminDecision(params: {
       status: nextStatus,
       extraTrialMs: clampedExtra,
       reviewedAt: serverTimestamp(),
-      reviewedBy: clamp(adminEmail, 254),
+      reviewedBy: reviewerEmail,
       reviewNote: clamp(reviewNote, 500),
       updatedAt: serverTimestamp(),
     });

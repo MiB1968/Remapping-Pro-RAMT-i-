@@ -136,6 +136,48 @@ export interface GeminiReasoningResult {
 const VERIFICATION_NOTICE =
   'AI-generated engineering analysis is a suggestion requiring independent validation against verified OEM documentation before any ECU modification.';
 
+function extractInteractionText(interaction: {
+  output_text?: string;
+  steps?: Array<{
+    type?: string;
+    content?: Array<{ type?: string; text?: string }>;
+  }>;
+}): string {
+  const direct = interaction.output_text?.trim();
+  if (direct) return direct;
+
+  if (Array.isArray(interaction.steps)) {
+    const chunks: string[] = [];
+    for (const step of interaction.steps) {
+      if (step?.type === 'model_output' && Array.isArray(step.content)) {
+        for (const part of step.content) {
+          if (part?.type === 'text' && typeof part.text === 'string' && part.text.trim()) {
+            chunks.push(part.text.trim());
+          }
+        }
+      }
+    }
+    if (chunks.length > 0) return chunks.join('\n\n');
+  }
+  return '';
+}
+
+function parseStructuredJson<T>(rawText: string, contextLabel: string): T {
+  const trimmed = rawText.trim();
+  if (!trimmed) {
+    throw new Error(`${contextLabel} returned empty structured output from Gemini.`);
+  }
+  const stripped = trimmed
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  try {
+    return JSON.parse(stripped) as T;
+  } catch {
+    throw new Error(`${contextLabel} returned invalid JSON output from Gemini.`);
+  }
+}
+
 export async function runTechnicalReasoning(params: {
   prompt: string;
   history?: ChatMessageTurn[];
@@ -174,10 +216,12 @@ export async function runTechnicalReasoning(params: {
     store: false,
   });
 
+  const text = extractInteractionText(interaction as Parameters<typeof extractInteractionText>[0]);
+
   return {
     engine: 'gemini',
     model,
-    text: interaction.output_text?.trim() || 'No text output was returned by the model.',
+    text: text || 'No text output was returned by the model.',
     interactionId: interaction.id,
     timestamp: new Date().toISOString(),
     verificationNotice: VERIFICATION_NOTICE,
@@ -261,8 +305,8 @@ Respond with structured JSON adhering to the schema. Mark anything not explicitl
     },
   });
 
-  const rawJson = interaction.output_text?.trim() || '{}';
-  const analysis = JSON.parse(rawJson) as EcuIdentificationAnalysis;
+  const rawJson = extractInteractionText(interaction as Parameters<typeof extractInteractionText>[0]);
+  const analysis = parseStructuredJson<EcuIdentificationAnalysis>(rawJson, 'ECU identification');
 
   return {
     engine: 'gemini',
@@ -373,8 +417,8 @@ ${params.focusQuestion ? `Focus question: ${params.focusQuestion}\n` : ''}Extrac
     },
   });
 
-  const rawJson = interaction.output_text?.trim() || '{}';
-  const analysis = JSON.parse(rawJson) as DocumentAnalysisResult;
+  const rawJson = extractInteractionText(interaction as Parameters<typeof extractInteractionText>[0]);
+  const analysis = parseStructuredJson<DocumentAnalysisResult>(rawJson, 'Documentation analysis');
 
   return {
     engine: 'gemini',
@@ -465,8 +509,8 @@ If definitionStatus is "unverified-sandbox" or "partial", explicitly warn that b
     },
   });
 
-  const rawJson = interaction.output_text?.trim() || '{}';
-  const analysis = JSON.parse(rawJson) as CalibrationInterpretationResult;
+  const rawJson = extractInteractionText(interaction as Parameters<typeof extractInteractionText>[0]);
+  const analysis = parseStructuredJson<CalibrationInterpretationResult>(rawJson, 'Calibration interpretation');
 
   return {
     engine: 'gemini',
@@ -512,10 +556,12 @@ Performance Summary: ${params.performanceSummary || 'None'}`;
     store: false,
   });
 
+  const text = extractInteractionText(interaction as Parameters<typeof extractInteractionText>[0]);
+
   return {
     engine: 'gemini',
     model,
-    text: interaction.output_text?.trim() || 'Report generation returned empty output.',
+    text: text || 'Report generation returned empty output.',
     interactionId: interaction.id,
     timestamp: new Date().toISOString(),
     verificationNotice: VERIFICATION_NOTICE,

@@ -167,11 +167,16 @@ export const FileManagerView: React.FC<FileManagerViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-5">
+    <div className="space-y-5">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-3.5">
         <div>
-          <h1 className="text-2xl font-bold text-[#E6EBF2]">ECU File Manager</h1>
-          <p className="mt-1 text-sm text-[#9BA6B8]">
+          <div className="text-[11px] font-mono text-[#7C8A9F]">
+            ECU &amp; BINARIES <span className="text-white/20 mx-1">/</span> FILE MANAGER
+          </div>
+          <h1 className="mt-1 font-display text-xl lg:text-2xl font-bold text-white">
+            ECU File Manager
+          </h1>
+          <p className="mt-1 text-xs text-[#98A4B8]">
             Import BIN, FULL FLASH, or EEPROM binaries with SHA-256 integrity hashing, entropy scoring, ASCII extraction, and byte-level diffing.
           </p>
         </div>
@@ -179,19 +184,19 @@ export const FileManagerView: React.FC<FileManagerViewProps> = ({
           type="button"
           onClick={handleLoadSandboxPair}
           disabled={busy}
-          className="rounded-md border border-white/15 bg-[#1A212C] px-3.5 py-2 text-xs font-semibold text-[#E6EBF2] hover:bg-[#232C3A] transition-colors whitespace-nowrap"
+          className="instrument-btn-secondary px-3.5 py-2 text-xs font-semibold text-[#E8EDF4] whitespace-nowrap"
         >
           Load Sandbox Test Pair
         </button>
       </div>
 
       {/* Upload Bar */}
-      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-white/10 bg-[#131820] p-4">
+      <div className="instrument-panel flex flex-wrap items-center gap-3 p-4">
         <select
           aria-label="Binary file category"
           value={selectedCategory}
           onChange={(e) => setSelectedCategory(e.target.value as FileCategory)}
-          className="rounded-md border border-white/12 bg-[#0C0F14] px-3 py-2 text-xs text-[#E6EBF2]"
+          className="instrument-well px-3 py-2 text-xs text-[#E8EDF4] focus:border-[#C83333] focus:outline-none"
         >
           <option value="BIN">BIN</option>
           <option value="FULL_FLASH">FULL FLASH</option>
@@ -203,36 +208,38 @@ export const FileManagerView: React.FC<FileManagerViewProps> = ({
           aria-label="Binary file role"
           value={selectedRole}
           onChange={(e) => setSelectedRole(e.target.value as 'original' | 'comparison')}
-          className="rounded-md border border-white/12 bg-[#0C0F14] px-3 py-2 text-xs text-[#E6EBF2]"
+          className="instrument-well px-3 py-2 text-xs text-[#E8EDF4] focus:border-[#C83333] focus:outline-none"
         >
           <option value="original">Original (Read-Only Preserved)</option>
           <option value="comparison">Comparison File</option>
         </select>
 
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-[#C83333] px-4 py-2 text-xs font-semibold text-white hover:bg-[#DC3C3C] transition-colors whitespace-nowrap">
+        <label className="instrument-btn-primary inline-flex cursor-pointer items-center gap-2 px-4 py-2 text-xs font-semibold text-white whitespace-nowrap">
           <Upload className="w-3.5 h-3.5" aria-hidden="true" />
           Upload Binary File
           <input type="file" onChange={handleUpload} className="hidden" />
         </label>
 
-        <p className="text-xs text-[#6C788B]">
+        <p className="text-xs text-[#647185]">
           Unknown binary regions remain unassigned until matched against verified definitions.
         </p>
       </div>
 
       {files.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-lg border border-white/10 bg-[#131820] py-16 px-6 text-center">
-          <FileCode2 className="w-9 h-9 text-[#6C788B]" aria-hidden="true" />
-          <h2 className="mt-3 text-base font-semibold text-[#E6EBF2]">No Binary Files Stored Locally</h2>
-          <p className="mt-1.5 max-w-md text-xs text-[#9BA6B8]">
+        <div className="instrument-panel flex flex-col items-center justify-center py-16 px-6 text-center">
+          <FileCode2 className="w-9 h-9 text-[#647185]" aria-hidden="true" />
+          <h2 className="mt-3 text-base font-semibold text-[#E8EDF4]">No Binary Files Stored Locally</h2>
+          <p className="mt-1.5 max-w-md text-xs text-[#98A4B8]">
             Upload an ECU binary dump from your workstation, or load the deterministic 64 KB synthetic sandbox pair to verify SHA-256 hashing, hex viewing, and byte diffing.
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Stored File List */}
           <div className="lg:col-span-4 space-y-2">
-            <h2 className="text-xs font-semibold text-[#9BA6B8] mb-2">Local IndexedDB Repository ({files.length})</h2>
+            <h2 className="text-[11px] font-mono uppercase text-[#98A4B8] mb-2">
+              Local IndexedDB Repository ({files.length})
+            </h2>
             <div className="space-y-2">
               {files.map((file) => {
                 const isActive = activeFile?.id === file.id;
@@ -240,10 +247,10 @@ export const FileManagerView: React.FC<FileManagerViewProps> = ({
                 return (
                   <div
                     key={file.id}
-                    className={`rounded-lg border p-3.5 transition-colors ${
+                    className={`rounded-[2px] border p-3.5 transition-colors ${
                       isActive
-                        ? 'border-[#C83333]/60 bg-[#1A212C]'
-                        : 'border-white/10 bg-[#131820] hover:border-white/20'
+                        ? 'border-[#C83333]/60 bg-[#18202C]'
+                        : 'border-white/10 bg-[#121720] hover:border-white/20'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -255,8 +262,8 @@ export const FileManagerView: React.FC<FileManagerViewProps> = ({
                         }}
                         className="text-left flex-1 min-w-0"
                       >
-                        <p className="text-xs font-semibold text-[#E6EBF2] truncate">{file.fileName}</p>
-                        <p className="mt-1 text-[11px] font-mono tabular-nums text-[#9BA6B8]">
+                        <p className="text-xs font-semibold text-[#E8EDF4] truncate">{file.fileName}</p>
+                        <p className="mt-1 text-[11px] font-mono tabular-nums text-[#98A4B8]">
                           {file.category} · {file.role} · {formatBytes(file.sizeBytes)}
                         </p>
                       </button>
@@ -264,15 +271,15 @@ export const FileManagerView: React.FC<FileManagerViewProps> = ({
                         type="button"
                         onClick={() => onDeleteFile(file.id)}
                         aria-label={`Delete ${file.fileName}`}
-                        className="text-[#6C788B] hover:text-red-400 p-1 shrink-0"
+                        className="text-[#647185] hover:text-red-400 p-1 shrink-0"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                    <p className="mt-1.5 text-[11px] text-[#6C788B] truncate font-mono">
+                    <p className="mt-1.5 text-[11px] text-[#647185] truncate font-mono">
                       SHA-256: {file.sha256.slice(0, 18)}…
                     </p>
-                    <p className="mt-0.5 text-[11px] text-[#6C788B]">
+                    <p className="mt-0.5 text-[11px] text-[#647185]">
                       {file.isSyntheticSample ? 'Synthetic Sandbox Sample' : sizeCheck.label}
                     </p>
                   </div>
@@ -285,11 +292,11 @@ export const FileManagerView: React.FC<FileManagerViewProps> = ({
           <div className="lg:col-span-8 space-y-5">
             {activeFile && (
               <>
-                <div className="rounded-lg border border-white/10 bg-[#131820] p-5 space-y-4">
+                <div className="instrument-panel p-5 space-y-4">
                   <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 pb-3">
                     <div>
-                      <h2 className="text-base font-semibold text-[#E6EBF2]">{activeFile.fileName}</h2>
-                      <p className="mt-1 text-xs text-[#9BA6B8]">
+                      <h2 className="text-base font-semibold text-[#E8EDF4]">{activeFile.fileName}</h2>
+                      <p className="mt-1 text-xs text-[#98A4B8]">
                         {activeFile.isSyntheticSample
                           ? 'Synthetic Sandbox Binary (Non-OEM Test Artifact)'
                           : `Preserved ${activeFile.role} binary · ${activeFile.category}`}
@@ -298,43 +305,43 @@ export const FileManagerView: React.FC<FileManagerViewProps> = ({
                     <button
                       type="button"
                       onClick={handleExportMetadata}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-[#1A212C] px-3 py-1.5 text-xs font-medium text-[#E6EBF2] hover:bg-[#232C3A]"
+                      className="instrument-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#E8EDF4]"
                     >
                       <Download className="w-3.5 h-3.5" aria-hidden="true" />
                       Export Metadata JSON
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-                    <div>
-                      <p className="text-[#6C788B]">Size</p>
-                      <p className="mt-1 font-mono tabular-nums text-[#E6EBF2]">{activeFile.sizeBytes.toLocaleString()} B</p>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                    <div className="instrument-well px-3 py-2">
+                      <p className="text-[10px] font-mono text-[#647185]">SIZE</p>
+                      <p className="mt-1 font-mono tabular-nums text-[#E8EDF4]">{activeFile.sizeBytes.toLocaleString()} B</p>
                     </div>
-                    <div>
-                      <p className="text-[#6C788B]">Shannon Entropy</p>
-                      <p className="mt-1 font-mono tabular-nums text-[#E6EBF2]">{activeFile.entropy} bits/B</p>
+                    <div className="instrument-well px-3 py-2">
+                      <p className="text-[10px] font-mono text-[#647185]">ENTROPY</p>
+                      <p className="mt-1 font-mono tabular-nums text-[#E8EDF4]">{activeFile.entropy} bits/B</p>
                     </div>
-                    <div>
-                      <p className="text-[#6C788B]">Detected Vendor Hint</p>
-                      <p className="mt-1 font-medium text-[#E6EBF2]">{activeFile.detectedEcuHint || 'Unknown'}</p>
+                    <div className="instrument-well px-3 py-2">
+                      <p className="text-[10px] font-mono text-[#647185]">VENDOR HINT</p>
+                      <p className="mt-1 font-medium text-[#E8EDF4]">{activeFile.detectedEcuHint || 'Unknown'}</p>
                     </div>
-                    <div>
-                      <p className="text-[#6C788B]">ASCII Matches</p>
-                      <p className="mt-1 font-mono tabular-nums text-[#E6EBF2]">{activeFile.detectedSignatures.length}</p>
+                    <div className="instrument-well px-3 py-2">
+                      <p className="text-[10px] font-mono text-[#647185]">ASCII MATCHES</p>
+                      <p className="mt-1 font-mono tabular-nums text-[#E8EDF4]">{activeFile.detectedSignatures.length}</p>
                     </div>
                   </div>
 
                   <div className="text-xs">
-                    <p className="text-[#6C788B]">Full Cryptographic SHA-256 Digest</p>
-                    <p className="mt-1 break-all font-mono text-[#E6EBF2] bg-[#0C0F14] border border-white/8 rounded px-3 py-2">
+                    <p className="text-[10px] font-mono uppercase text-[#647185]">Full Cryptographic SHA-256 Digest</p>
+                    <p className="instrument-well mt-1 break-all font-mono text-[#E8EDF4] px-3 py-2">
                       {activeFile.sha256}
                     </p>
                   </div>
 
                   {activeFile.detectedSignatures.length > 0 && (
                     <div className="text-xs">
-                      <p className="text-[#6C788B]">Extracted ASCII Identification Strings</p>
-                      <div className="mt-1.5 space-y-1 font-mono text-[#E6EBF2] bg-[#0C0F14] border border-white/8 rounded p-3 max-h-28 overflow-y-auto">
+                      <p className="text-[10px] font-mono uppercase text-[#647185]">Extracted ASCII Identification Strings</p>
+                      <div className="instrument-well mt-1.5 space-y-1 font-mono text-[#E8EDF4] p-3 max-h-28 overflow-y-auto">
                         {activeFile.detectedSignatures.map((sig, i) => (
                           <div key={i}>{sig}</div>
                         ))}
@@ -344,48 +351,48 @@ export const FileManagerView: React.FC<FileManagerViewProps> = ({
                 </div>
 
                 {/* Hex Viewer */}
-                <div className="rounded-lg border border-white/10 bg-[#131820] p-5 space-y-3">
+                <div className="instrument-panel p-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-[#E6EBF2]">Hex / ASCII Inspector (Unknown Regions Unlabeled)</h3>
+                    <h3 className="text-sm font-semibold text-[#E8EDF4]">Hex / ASCII Inspector (Unknown Regions Unlabeled)</h3>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => setHexOffset(0)}
-                        className="rounded border border-white/10 bg-[#0C0F14] px-2 py-1 text-[11px] font-mono text-[#9BA6B8] hover:text-white"
+                        className="instrument-btn-secondary px-2 py-1 text-[11px] font-mono text-[#98A4B8] hover:text-white"
                       >
                         0x0000
                       </button>
                       <button
                         type="button"
                         onClick={() => setHexOffset(0x1000)}
-                        className="rounded border border-white/10 bg-[#0C0F14] px-2 py-1 text-[11px] font-mono text-[#9BA6B8] hover:text-white"
+                        className="instrument-btn-secondary px-2 py-1 text-[11px] font-mono text-[#98A4B8] hover:text-white"
                       >
                         0x1000
                       </button>
                       <button
                         type="button"
                         onClick={() => setHexOffset(0x2000)}
-                        className="rounded border border-white/10 bg-[#0C0F14] px-2 py-1 text-[11px] font-mono text-[#9BA6B8] hover:text-white"
+                        className="instrument-btn-secondary px-2 py-1 text-[11px] font-mono text-[#98A4B8] hover:text-white"
                       >
                         0x2000
                       </button>
                     </div>
                   </div>
-                  <div className="overflow-x-auto rounded border border-white/8 bg-[#0C0F14] p-3 font-mono text-[11px] leading-relaxed">
+                  <div className="instrument-well overflow-x-auto p-3 font-mono text-[11px] leading-relaxed">
                     {hexRows.map((row) => (
                       <div key={row.addr} className="grid grid-cols-[78px_1fr_140px] gap-3 whitespace-nowrap">
-                        <span className="text-[#6C788B] tabular-nums">{row.addr}</span>
-                        <span className="text-[#E6EBF2]">{row.hex}</span>
-                        <span className="text-[#9BA6B8] border-l border-white/10 pl-3">{row.ascii}</span>
+                        <span className="text-[#647185] tabular-nums">{row.addr}</span>
+                        <span className="text-[#E8EDF4]">{row.hex}</span>
+                        <span className="text-[#98A4B8] border-l border-white/10 pl-3">{row.ascii}</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
                 {/* Comparison Diff Tool */}
-                <div className="rounded-lg border border-white/10 bg-[#131820] p-5 space-y-3">
+                <div className="instrument-panel p-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="text-sm font-semibold text-[#E6EBF2] flex items-center gap-2">
+                    <h3 className="text-sm font-semibold text-[#E8EDF4] flex items-center gap-2">
                       <GitCompare className="w-4 h-4 text-[#C83333]" aria-hidden="true" />
                       Original vs Comparison Binary Diff
                     </h3>
@@ -393,7 +400,7 @@ export const FileManagerView: React.FC<FileManagerViewProps> = ({
                       aria-label="Select comparison binary file"
                       value={compareFileId}
                       onChange={(e) => setCompareFileId(e.target.value)}
-                      className="rounded-md border border-white/12 bg-[#0C0F14] px-2.5 py-1.5 text-xs text-[#E6EBF2]"
+                      className="instrument-well px-2.5 py-1.5 text-xs text-[#E8EDF4]"
                     >
                       <option value="">Choose file to compare...</option>
                       {files
@@ -408,33 +415,33 @@ export const FileManagerView: React.FC<FileManagerViewProps> = ({
 
                   {diffResult ? (
                     <div className="space-y-3">
-                      <p className="text-xs font-mono tabular-nums text-[#9BA6B8]">
-                        Changed bytes: <span className="text-[#E6EBF2] font-semibold">{diffResult.changedBytes.toLocaleString()}</span>
+                      <p className="text-xs font-mono tabular-nums text-[#98A4B8]">
+                        Changed bytes: <span className="text-[#E8EDF4] font-semibold">{diffResult.changedBytes.toLocaleString()}</span>
                         <span className="mx-2 text-white/20">·</span>
-                        Regions: <span className="text-[#E6EBF2] font-semibold">{diffResult.regions.length}</span>
+                        Regions: <span className="text-[#E8EDF4] font-semibold">{diffResult.regions.length}</span>
                         {diffResult.sizeMismatch && (
-                          <span className="ml-2 text-amber-400">Size mismatch detected</span>
+                          <span className="ml-2 text-amber-300">Size mismatch detected</span>
                         )}
                       </p>
-                      <div className="max-h-48 overflow-y-auto divide-y divide-white/8 rounded border border-white/8 bg-[#0C0F14]">
+                      <div className="instrument-well max-h-48 overflow-y-auto divide-y divide-white/8">
                         {diffResult.regions.map((reg) => (
                           <button
                             key={reg.offset}
                             type="button"
                             onClick={() => setHexOffset(Math.floor(reg.offset / 16) * 16)}
-                            className="flex w-full flex-wrap items-center justify-between gap-2 px-3 py-2 text-left text-[11px] font-mono hover:bg-[#1A212C] transition-colors"
+                            className="flex w-full flex-wrap items-center justify-between gap-2 px-3 py-2 text-left text-[11px] font-mono hover:bg-[#18202C] transition-colors"
                           >
-                            <span className="text-[#E6EBF2]">
+                            <span className="text-[#E8EDF4]">
                               0x{reg.offset.toString(16).toUpperCase().padStart(6, '0')} ({reg.length} B)
                             </span>
-                            <span className="text-[#9BA6B8]">ORIG: {reg.origPreviewHex}</span>
+                            <span className="text-[#98A4B8]">ORIG: {reg.origPreviewHex}</span>
                             <span className="text-[#C83333]">COMP: {reg.compPreviewHex}</span>
                           </button>
                         ))}
                       </div>
                     </div>
                   ) : (
-                    <p className="text-xs text-[#6C788B]">Select a second stored binary to inspect byte-level differences.</p>
+                    <p className="text-xs text-[#647185]">Select a second stored binary to inspect byte-level differences.</p>
                   )}
                 </div>
               </>

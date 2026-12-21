@@ -291,16 +291,21 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-5">
+    <div className="space-y-5">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-3.5">
         <div>
-          <h1 className="text-2xl font-bold text-[#E6EBF2]">AI Assistant & Intelligent Router</h1>
-          <p className="mt-1 text-sm text-[#9BA6B8]">
+          <div className="text-[11px] font-mono text-[#7C8A9F]">
+            ANALYSIS &amp; AI <span className="text-white/20 mx-1">/</span> INTELLIGENT ROUTER
+          </div>
+          <h1 className="mt-1 font-display text-xl lg:text-2xl font-bold text-white">
+            AI Assistant &amp; Intelligent Router
+          </h1>
+          <p className="mt-1 text-xs text-[#98A4B8]">
             Google Gemini handles primary advanced reasoning, multimodal documentation, and structured calibration reviews. Ollama handles local offline/private tasks.
           </p>
         </div>
 
-        <div className="flex items-center gap-1 rounded-md border border-white/10 bg-[#131820] p-1">
+        <div className="instrument-well flex items-center gap-1 p-1">
           {([
             ['chat', 'Technical Reasoning'],
             ['doc-analysis', 'Doc Analysis'],
@@ -310,8 +315,8 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`rounded px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                tab === key ? 'bg-[#C83333] text-white' : 'text-[#9BA6B8] hover:text-white'
+              className={`rounded-[2px] px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                tab === key ? 'bg-[#C83333] text-white' : 'text-[#98A4B8] hover:text-white'
               }`}
             >
               {label}
@@ -321,15 +326,15 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
       </div>
 
       {/* Live Routing Policy Summary */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/10 bg-[#131820] px-4 py-3 text-xs">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[#9BA6B8]">
+      <div className="instrument-panel flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[#98A4B8]">
           <span>
-            Mode: <strong className="text-[#E6EBF2] capitalize">{settings.routingMode}</strong>
+            Mode: <strong className="font-mono text-[#E8EDF4] capitalize">{settings.routingMode}</strong>
           </span>
           <span className="text-white/20">·</span>
           <span>
             Active Route:{' '}
-            <strong className={routePreview.allowed ? 'text-[#E6EBF2]' : 'text-amber-400'}>
+            <strong className={routePreview.allowed ? 'font-mono text-[#E8EDF4]' : 'font-mono text-amber-300'}>
               {routePreview.allowed
                 ? routePreview.engine === 'gemini'
                   ? `Google Gemini (${settings.preferredGeminiModel})`
@@ -345,7 +350,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
           <button
             type="button"
             onClick={onClearMessages}
-            className="inline-flex items-center gap-1 text-[#6C788B] hover:text-red-400 whitespace-nowrap"
+            className="inline-flex items-center gap-1 text-[#647185] hover:text-red-400 whitespace-nowrap"
           >
             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
             Clear Thread
@@ -360,7 +365,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
               aria-label="Select AI Task Type"
               value={taskType}
               onChange={(e) => setTaskType(e.target.value as AITaskType)}
-              className="rounded-md border border-white/12 bg-[#131820] px-3 py-1.5 text-xs text-[#E6EBF2]"
+              className="instrument-well px-3 py-1.5 text-xs text-[#E8EDF4] focus:border-[#C83333] focus:outline-none"
             >
               <option value="advanced_reasoning">Advanced Technical Reasoning (Gemini default)</option>
               <option value="ecu_identification">ECU Identification Assistance (Gemini)</option>
@@ -372,7 +377,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
               aria-label="Gemini Reasoning Depth"
               value={thinkingLevel}
               onChange={(e) => setThinkingLevel(e.target.value as AppSettings['defaultThinkingLevel'])}
-              className="rounded-md border border-white/12 bg-[#131820] px-3 py-1.5 text-xs text-[#E6EBF2]"
+              className="instrument-well px-3 py-1.5 text-xs text-[#E8EDF4] focus:border-[#C83333] focus:outline-none"
             >
               <option value="low">Depth: Low (fast)</option>
               <option value="medium">Depth: Medium (balanced)</option>
@@ -380,11 +385,11 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
             </select>
           </div>
 
-          <div className="min-h-[340px] max-h-[500px] overflow-y-auto space-y-4 rounded-lg border border-white/10 bg-[#131820] p-5">
+          <div className="instrument-panel min-h-[340px] max-h-[500px] overflow-y-auto space-y-4 p-5">
             {messages.length === 0 ? (
               <div className="py-12 text-center">
-                <p className="text-sm font-medium text-[#E6EBF2]">Ask an Automotive ECU Engineering Question</p>
-                <p className="mt-1.5 text-xs text-[#9BA6B8] max-w-lg mx-auto">
+                <p className="text-sm font-medium text-[#E8EDF4]">Ask an Automotive ECU Engineering Question</p>
+                <p className="mt-1.5 text-xs text-[#98A4B8] max-w-lg mx-auto">
                   Examples: Bosch EDC17C46 TriCore boot reading safety, gasoline torque-model vs load-based ignition strategies, or common-rail diesel boost/smoke-limiter relationships.
                 </p>
               </div>
@@ -392,31 +397,31 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
               messages.map((msg) => (
                 <div
                   key={msg.id}
-                  className={`rounded-lg p-4 text-sm ${
+                  className={`rounded-[2px] p-4 text-sm ${
                     msg.role === 'user'
-                      ? 'ml-auto max-w-[85%] bg-[#1A212C] text-[#E6EBF2] border border-white/10'
+                      ? 'ml-auto max-w-[85%] bg-[#18202C] text-[#E8EDF4] border border-white/10'
                       : msg.role === 'error'
-                      ? 'max-w-[92%] bg-red-950/30 text-red-200 border border-red-500/30'
-                      : 'max-w-[92%] bg-[#0C0F14] text-[#E6EBF2] border border-white/10'
+                      ? 'max-w-[92%] bg-[#1B1113] text-red-200 border border-[#C83333]/45'
+                      : 'max-w-[92%] bg-[#080B0F] text-[#E8EDF4] border border-white/10'
                   }`}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-[11px] text-[#9BA6B8]">
-                    <span className="font-semibold">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-[11px] text-[#98A4B8]">
+                    <span className="font-mono font-semibold">
                       {msg.role === 'user'
-                        ? 'Engineer'
+                        ? 'ENGINEER'
                         : msg.role === 'error'
-                        ? 'Routing / API Notice'
+                        ? 'ROUTING / API NOTICE'
                         : msg.engineUsed === 'gemini'
                         ? `Google Gemini · ${msg.modelUsed}`
                         : `Ollama Local AI · ${msg.modelUsed}`}
                     </span>
-                    <span className="font-mono tabular-nums text-[#6C788B]">
+                    <span className="font-mono tabular-nums text-[#647185]">
                       {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </span>
                   </div>
                   <div className="whitespace-pre-wrap leading-relaxed text-[13px]">{msg.content}</div>
                   {msg.verificationNotice && (
-                    <p className="mt-3 pt-2 border-t border-white/8 text-[11px] text-[#6C788B]">
+                    <p className="mt-3 pt-2 border-t border-white/8 text-[11px] font-mono text-[#647185]">
                       {msg.verificationNotice}
                     </p>
                   )}
@@ -424,7 +429,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
               ))
             )}
             {sending && (
-              <div className="flex items-center gap-2 text-xs text-[#9BA6B8]">
+              <div className="flex items-center gap-2 text-xs text-[#98A4B8]">
                 <Loader2 className="w-4 h-4 animate-spin text-[#C83333]" />
                 Processing request through {routePreview.engine === 'ollama' ? 'local Ollama' : 'Google Gemini backend'}...
               </div>
@@ -437,12 +442,12 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder="Enter technical question, troubleshooting symptom, or calibration query..."
-              className="flex-1 rounded-md border border-white/12 bg-[#131820] px-4 py-2.5 text-sm text-[#E6EBF2] placeholder:text-[#6C788B] focus:border-[#C83333] focus:outline-none"
+              className="instrument-well flex-1 px-4 py-2.5 text-sm text-[#E8EDF4] placeholder:text-[#647185] focus:border-[#C83333] focus:outline-none"
             />
             <button
               type="submit"
               disabled={sending || !prompt.trim()}
-              className="inline-flex items-center gap-2 rounded-md bg-[#C83333] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#DC3C3C] disabled:opacity-50 whitespace-nowrap"
+              className="instrument-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white disabled:opacity-50 whitespace-nowrap"
             >
               <Send className="w-3.5 h-3.5" aria-hidden="true" />
               Send
@@ -452,22 +457,24 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
       )}
 
       {tab === 'doc-analysis' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <form onSubmit={handleAnalyzeDoc} className="lg:col-span-5 space-y-4 rounded-lg border border-white/10 bg-[#131820] p-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <form onSubmit={handleAnalyzeDoc} className="lg:col-span-5 instrument-panel space-y-4 p-5">
             <div>
-              <label htmlFor="doc-title" className="block text-xs font-medium text-[#9BA6B8]">Document Title</label>
+              <label htmlFor="doc-title" className="block text-[11px] font-mono uppercase text-[#98A4B8]">
+                Document Title
+              </label>
               <input
                 id="doc-title"
                 type="text"
                 value={docTitle}
                 onChange={(e) => setDocTitle(e.target.value)}
                 placeholder="e.g. Bosch EDC17C46 Pinout / Datasheet Excerpt"
-                className="mt-1.5 w-full rounded-md border border-white/12 bg-[#0C0F14] px-3 py-2 text-xs text-[#E6EBF2]"
+                className="instrument-well mt-1.5 w-full px-3 py-2 text-xs text-[#E8EDF4]"
               />
             </div>
 
             <div>
-              <label className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-white/20 bg-[#0C0F14] px-4 py-3 text-xs font-medium text-[#E6EBF2] hover:border-[#C83333]/60 transition-colors">
+              <label className="instrument-well inline-flex w-full cursor-pointer items-center justify-center gap-2 border border-dashed border-white/20 px-4 py-3 text-xs font-medium text-[#E8EDF4] hover:border-[#C83333]/60 transition-colors">
                 <FileUp className="w-4 h-4 text-[#C83333]" aria-hidden="true" />
                 {docFileName ? `Attached: ${docFileName}` : 'Upload PDF, Image, TXT, MD, or CSV'}
                 <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv" onChange={handleDocUpload} className="hidden" />
@@ -475,33 +482,37 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
             </div>
 
             <div>
-              <label htmlFor="doc-text" className="block text-xs font-medium text-[#9BA6B8]">Or Paste Technical Excerpt</label>
+              <label htmlFor="doc-text" className="block text-[11px] font-mono uppercase text-[#98A4B8]">
+                Or Paste Technical Excerpt
+              </label>
               <textarea
                 id="doc-text"
                 rows={6}
                 value={docText}
                 onChange={(e) => setDocText(e.target.value)}
                 placeholder="Paste verified specification text, diagnostic bulletins, or parameter notes..."
-                className="mt-1.5 w-full rounded-md border border-white/12 bg-[#0C0F14] px-3 py-2 text-xs font-mono text-[#E6EBF2]"
+                className="instrument-well mt-1.5 w-full px-3 py-2 text-xs font-mono text-[#E8EDF4]"
               />
             </div>
 
             <div>
-              <label htmlFor="doc-focus" className="block text-xs font-medium text-[#9BA6B8]">Focus Question (Optional)</label>
+              <label htmlFor="doc-focus" className="block text-[11px] font-mono uppercase text-[#98A4B8]">
+                Focus Question (Optional)
+              </label>
               <input
                 id="doc-focus"
                 type="text"
                 value={docQuestion}
                 onChange={(e) => setDocQuestion(e.target.value)}
                 placeholder="e.g. Extract max rail pressure and voltage thresholds"
-                className="mt-1.5 w-full rounded-md border border-white/12 bg-[#0C0F14] px-3 py-2 text-xs text-[#E6EBF2]"
+                className="instrument-well mt-1.5 w-full px-3 py-2 text-xs text-[#E8EDF4]"
               />
             </div>
 
             <button
               type="submit"
               disabled={docBusy}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-[#C83333] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#DC3C3C] disabled:opacity-60"
+              className="instrument-btn-primary w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-60"
             >
               {docBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
               {docBusy ? 'Analyzing Document...' : 'Analyze Documentation with Gemini'}
@@ -510,36 +521,36 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
 
           <div className="lg:col-span-7">
             {docError && (
-              <div className="rounded-lg border border-red-500/35 bg-red-950/30 p-4 text-xs text-red-200 flex items-start gap-2.5">
+              <div className="rounded-[2px] border border-[#C83333]/50 bg-[#1B1113] p-4 text-xs text-red-200 flex items-start gap-2.5">
                 <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
                 <div>
                   <p className="font-semibold">{docError.message}</p>
-                  {docError.actionHint && <p className="mt-1 text-[#9BA6B8]">{docError.actionHint}</p>}
+                  {docError.actionHint && <p className="mt-1 text-[#98A4B8]">{docError.actionHint}</p>}
                 </div>
               </div>
             )}
 
             {!docResult && !docError && (
-              <div className="flex min-h-[340px] flex-col items-center justify-center rounded-lg border border-white/10 bg-[#131820] p-8 text-center">
-                <FileText className="w-8 h-8 text-[#6C788B]" aria-hidden="true" />
-                <p className="mt-3 text-sm font-medium text-[#E6EBF2]">Traceable Document Extraction</p>
-                <p className="mt-1.5 max-w-md text-xs text-[#9BA6B8]">
+              <div className="instrument-panel flex min-h-[340px] flex-col items-center justify-center p-8 text-center">
+                <FileText className="w-8 h-8 text-[#647185]" aria-hidden="true" />
+                <p className="mt-3 text-sm font-medium text-[#E8EDF4]">Traceable Document Extraction</p>
+                <p className="mt-1.5 max-w-md text-xs text-[#98A4B8]">
                   Extracts verifiable ECU references, numeric parameters with units and excerpts, safety warnings, and explicit missing-data gaps without inventing specs.
                 </p>
               </div>
             )}
 
             {docResult && (
-              <div className="space-y-4 rounded-lg border border-white/10 bg-[#131820] p-6 text-xs">
+              <div className="instrument-panel space-y-4 p-6 text-xs">
                 <div className="border-b border-white/10 pb-3">
-                  <h2 className="text-base font-semibold text-[#E6EBF2]">{docResult.analysis.documentTitle}</h2>
-                  <p className="mt-1 text-[#9BA6B8]">Extracted by Google Gemini ({docResult.model})</p>
+                  <h2 className="font-display text-base font-bold text-white">{docResult.analysis.documentTitle}</h2>
+                  <p className="mt-1 font-mono text-[#98A4B8]">Extracted by Google Gemini ({docResult.model})</p>
                 </div>
-                <p className="text-sm leading-relaxed text-[#E6EBF2]">{docResult.analysis.summary}</p>
+                <p className="text-sm leading-relaxed text-[#E8EDF4]">{docResult.analysis.summary}</p>
                 {docResult.analysis.keyTechnicalParameters.length > 0 && (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
-                      <thead className="border-b border-white/10 text-[#9BA6B8]">
+                      <thead className="border-b border-white/10 text-[#98A4B8]">
                         <tr>
                           <th className="py-2 pr-3">Parameter</th>
                           <th className="py-2 pr-3">Value</th>
@@ -549,9 +560,9 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
                       <tbody className="divide-y divide-white/8">
                         {docResult.analysis.keyTechnicalParameters.map((p, i) => (
                           <tr key={i}>
-                            <td className="py-2 pr-3 text-[#E6EBF2] font-medium">{p.name}</td>
-                            <td className="py-2 pr-3 font-mono tabular-nums text-[#E6EBF2]">{p.value} {p.unit}</td>
-                            <td className="py-2 pr-3 text-[#9BA6B8]">{p.sourceExcerpt}</td>
+                            <td className="py-2 pr-3 text-[#E8EDF4] font-medium">{p.name}</td>
+                            <td className="py-2 pr-3 font-mono tabular-nums text-[#E8EDF4]">{p.value} {p.unit}</td>
+                            <td className="py-2 pr-3 text-[#98A4B8]">{p.sourceExcerpt}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -560,19 +571,19 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
                 )}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                   <div>
-                    <h3 className="font-semibold text-red-400">Safety Limits & Warnings</h3>
-                    <ul className="mt-1.5 space-y-1 text-[#E6EBF2] list-disc list-inside">
+                    <h3 className="font-mono uppercase text-[11px] text-red-400">Safety Limits &amp; Warnings</h3>
+                    <ul className="mt-1.5 space-y-1 text-[#E8EDF4] list-disc list-inside">
                       {docResult.analysis.safetyLimitsAndWarnings.map((w, i) => <li key={i}>{w}</li>)}
                     </ul>
                   </div>
                   <div>
-                    <h3 className="font-semibold text-amber-400">Gaps & Unverified Claims</h3>
-                    <ul className="mt-1.5 space-y-1 text-[#E6EBF2] list-disc list-inside">
+                    <h3 className="font-mono uppercase text-[11px] text-amber-300">Gaps &amp; Unverified Claims</h3>
+                    <ul className="mt-1.5 space-y-1 text-[#E8EDF4] list-disc list-inside">
                       {docResult.analysis.gapsAndUnverifiedClaims.map((g, i) => <li key={i}>{g}</li>)}
                     </ul>
                   </div>
                 </div>
-                <p className="text-[11px] text-[#6C788B] border-t border-white/8 pt-3">{docResult.verificationNotice}</p>
+                <p className="text-[11px] font-mono text-[#647185] border-t border-white/8 pt-3">{docResult.verificationNotice}</p>
               </div>
             )}
           </div>
@@ -580,43 +591,49 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
       )}
 
       {tab === 'report' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <form onSubmit={handleGenerateReport} className="lg:col-span-5 space-y-4 rounded-lg border border-white/10 bg-[#131820] p-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <form onSubmit={handleGenerateReport} className="lg:col-span-5 instrument-panel space-y-4 p-5">
             <div>
-              <label htmlFor="rep-name" className="block text-xs font-medium text-[#9BA6B8]">Project / Report Title</label>
+              <label htmlFor="rep-name" className="block text-[11px] font-mono uppercase text-[#98A4B8]">
+                Project / Report Title
+              </label>
               <input
                 id="rep-name"
                 type="text"
                 value={projectName}
                 onChange={(e) => setProjectName(e.target.value)}
-                className="mt-1.5 w-full rounded-md border border-white/12 bg-[#0C0F14] px-3 py-2 text-xs text-[#E6EBF2]"
+                className="instrument-well mt-1.5 w-full px-3 py-2 text-xs text-[#E8EDF4]"
               />
             </div>
             <div>
-              <label htmlFor="rep-cal" className="block text-xs font-medium text-[#9BA6B8]">Calibration Observations</label>
+              <label htmlFor="rep-cal" className="block text-[11px] font-mono uppercase text-[#98A4B8]">
+                Calibration Observations
+              </label>
               <textarea
                 id="rep-cal"
                 rows={4}
                 value={calNotes}
                 onChange={(e) => setCalNotes(e.target.value)}
                 placeholder="Notes on inspected maps, axes, delta limits, or unverified regions..."
-                className="mt-1.5 w-full rounded-md border border-white/12 bg-[#0C0F14] px-3 py-2 text-xs text-[#E6EBF2]"
+                className="instrument-well mt-1.5 w-full px-3 py-2 text-xs text-[#E8EDF4]"
               />
             </div>
             <div>
-              <label htmlFor="rep-perf" className="block text-xs font-medium text-[#9BA6B8]">Performance Data Classification Notes</label>
+              <label htmlFor="rep-perf" className="block text-[11px] font-mono uppercase text-[#98A4B8]">
+                Performance Data Classification Notes
+              </label>
               <textarea
                 id="rep-perf"
                 rows={3}
                 value={perfNotes}
                 onChange={(e) => setPerfNotes(e.target.value)}
-                className="mt-1.5 w-full rounded-md border border-white/12 bg-[#0C0F14] px-3 py-2 text-xs text-[#E6EBF2]"
+                className="instrument-well mt-1.5 w-full px-3 py-2 text-xs text-[#E8EDF4]"
               />
             </div>
             <button
               type="submit"
               disabled={reportBusy}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-[#C83333] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#DC3C3C] disabled:opacity-60"
+              className="instrument-btn-primary w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-60"
             >
               {reportBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
               {reportBusy ? 'Generating Report...' : 'Generate Traceable Report'}
@@ -624,26 +641,26 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
             {reportError && <p className="text-xs text-red-400">{reportError}</p>}
           </form>
 
-          <div className="lg:col-span-7 rounded-lg border border-white/10 bg-[#131820] p-6">
+          <div className="lg:col-span-7 instrument-panel p-6">
             {latestReport ? (
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
                   <div>
-                    <h2 className="text-base font-semibold text-[#E6EBF2]">{latestReport.title}</h2>
-                    <p className="text-xs text-[#9BA6B8]">
+                    <h2 className="font-display text-base font-bold text-white">{latestReport.title}</h2>
+                    <p className="text-xs font-mono text-[#98A4B8]">
                       Google Gemini ({latestReport.modelUsed}) · Saved to Local IndexedDB
                     </p>
                   </div>
                 </div>
-                <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-[#E6EBF2]">
+                <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-[#E8EDF4]">
                   {latestReport.contentMarkdown}
                 </pre>
               </div>
             ) : (
               <div className="flex min-h-[280px] flex-col items-center justify-center text-center">
-                <FileText className="w-8 h-8 text-[#6C788B]" aria-hidden="true" />
-                <p className="mt-3 text-sm font-medium text-[#E6EBF2]">Engineering Report Builder</p>
-                <p className="mt-1.5 max-w-md text-xs text-[#9BA6B8]">
+                <FileText className="w-8 h-8 text-[#647185]" aria-hidden="true" />
+                <p className="mt-3 text-sm font-medium text-[#E8EDF4]">Engineering Report Builder</p>
+                <p className="mt-1.5 max-w-md text-xs text-[#98A4B8]">
                   Generates a structured technical report including active ECU verification status, SHA-256 digests, and strict Measured vs Calculated vs Simulated labeling.
                 </p>
               </div>

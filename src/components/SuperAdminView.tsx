@@ -21,6 +21,7 @@ import {
   extendTrialOneHourByAdmin,
   listRegistrationsForAdmin,
 } from '../services/registrationService';
+import { InstrumentDrawer } from './InstrumentDrawer';
 
 type QueueTab = 'pending' | 'trial' | 'approved' | 'rejected' | 'all';
 
@@ -111,8 +112,8 @@ export const SuperAdminView: React.FC<SuperAdminViewProps> = ({ adminEmail }) =>
     [records, selectedUid]
   );
 
-  const handleSelectRow = (rec: RegistrationRecord) => {
-    setSelectedUid(rec.ownerId === selectedUid ? null : rec.ownerId);
+  const handleOpenReview = (rec: RegistrationRecord) => {
+    setSelectedUid(rec.ownerId);
     setVerifyPinInput('');
     setPinCheckResult('idle');
     setReviewNote(rec.reviewNote || '');
@@ -177,53 +178,60 @@ export const SuperAdminView: React.FC<SuperAdminViewProps> = ({ adminEmail }) =>
     { id: 'all', label: 'All', count: counts.all },
   ];
 
+  const selectedTrial = selectedRecord
+    ? computeTrialStatus(selectedRecord.trialStartedAtMs, selectedRecord.extraTrialMs, nowMs)
+    : null;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/8 pb-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-3.5">
         <div>
-          <h1 className="font-display text-2xl font-bold text-white">
-            Super Admin Approvals
+          <div className="text-[11px] font-mono text-[#7C8A9F]">
+            SYSTEM &amp; ACCESS <span className="text-white/20 mx-1">/</span> SUPER ADMIN
+          </div>
+          <h1 className="mt-1 font-display text-xl lg:text-2xl font-bold text-white">
+            Registration &amp; PIN Approvals
           </h1>
-          <p className="mt-1 text-sm text-[#9BA6B8]">
-            Verify incoming 8-digit registration PINs and manage 1-hour free trial access. Locked exclusively to{' '}
-            <span className="font-mono text-[#E6EBF2]">{SUPER_ADMIN_EMAIL}</span>.
+          <p className="mt-1 text-xs text-[#98A4B8]">
+            Verify incoming 8-digit registration PINs and manage 1-hour free trials. Locked to{' '}
+            <span className="font-mono text-[#E8EDF4]">{SUPER_ADMIN_EMAIL}</span>.
           </p>
         </div>
         <button
           type="button"
           onClick={() => void loadQueue()}
           disabled={loading}
-          className="inline-flex items-center gap-2 rounded-md border border-white/15 bg-[#1A212C] px-4 py-2 text-xs font-medium text-[#E6EBF2] hover:bg-[#232C3A] disabled:opacity-60 min-h-[40px]"
+          className="instrument-btn-secondary inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[#E8EDF4] disabled:opacity-60 whitespace-nowrap"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           Refresh Queue
         </button>
       </div>
 
-      {/* Summary Metrics Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 border-y border-white/10 divide-y lg:divide-y-0 lg:divide-x divide-white/10">
-        <div className="py-4 pr-4">
-          <p className="text-xs text-[#9BA6B8]">Pending Approval</p>
-          <p className="mt-1 font-mono tabular-nums text-2xl font-semibold text-amber-400">
+      {/* Ruled Telemetry Wells */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="instrument-well px-3.5 py-3">
+          <p className="text-[10px] font-mono text-[#7C8A9F]">PENDING APPROVAL</p>
+          <p className="mt-1.5 font-mono tabular-nums text-2xl font-bold text-amber-400">
             {counts.pending}
           </p>
         </div>
-        <div className="py-4 lg:px-5">
-          <p className="text-xs text-[#9BA6B8]">Active Trials</p>
-          <p className="mt-1 font-mono tabular-nums text-2xl font-semibold text-[#E6EBF2]">
+        <div className="instrument-well px-3.5 py-3">
+          <p className="text-[10px] font-mono text-[#7C8A9F]">ACTIVE TRIALS</p>
+          <p className="mt-1.5 font-mono tabular-nums text-2xl font-bold text-[#E8EDF4]">
             {counts.trial}
           </p>
         </div>
-        <div className="py-4 pr-4 lg:px-5">
-          <p className="text-xs text-[#9BA6B8]">Approved Accounts</p>
-          <p className="mt-1 font-mono tabular-nums text-2xl font-semibold text-emerald-400">
+        <div className="instrument-well px-3.5 py-3">
+          <p className="text-[10px] font-mono text-[#7C8A9F]">APPROVED</p>
+          <p className="mt-1.5 font-mono tabular-nums text-2xl font-bold text-emerald-400">
             {counts.approved}
           </p>
         </div>
-        <div className="py-4 lg:pl-5">
-          <p className="text-xs text-[#9BA6B8]">Rejected / Revoked</p>
-          <p className="mt-1 font-mono tabular-nums text-2xl font-semibold text-[#C83333]">
+        <div className="instrument-well px-3.5 py-3">
+          <p className="text-[10px] font-mono text-[#7C8A9F]">REJECTED / REVOKED</p>
+          <p className="mt-1.5 font-mono tabular-nums text-2xl font-bold text-[#C83333]">
             {counts.rejected}
           </p>
         </div>
@@ -231,27 +239,27 @@ export const SuperAdminView: React.FC<SuperAdminViewProps> = ({ adminEmail }) =>
 
       {/* Filter Tabs + Search */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex items-center gap-1 overflow-x-auto rounded-md border border-white/10 bg-[#131820] p-1">
+        <div className="flex items-center gap-1 overflow-x-auto instrument-well p-1">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-2 rounded px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 min-h-[34px] ${
+              className={`inline-flex items-center gap-2 rounded-[2px] px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 activeTab === tab.id
-                  ? 'bg-[#C83333] text-white'
-                  : 'text-[#9BA6B8] hover:text-white'
+                  ? 'bg-[#C83333] text-white border border-white/15'
+                  : 'text-[#98A4B8] hover:text-white border border-transparent'
               }`}
             >
               <span>{tab.label}</span>
-              <span className="font-mono tabular-nums opacity-80">{tab.count}</span>
+              <span className="font-mono tabular-nums opacity-85">{tab.count}</span>
             </button>
           ))}
         </div>
 
         <div className="relative w-full lg:w-72">
           <Search
-            className="w-4 h-4 text-[#6C788B] absolute left-3 top-1/2 -translate-y-1/2"
+            className="w-3.5 h-3.5 text-[#647185] absolute left-3 top-1/2 -translate-y-1/2"
             aria-hidden="true"
           />
           <input
@@ -260,50 +268,50 @@ export const SuperAdminView: React.FC<SuperAdminViewProps> = ({ adminEmail }) =>
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search email, name, or last 4..."
             aria-label="Search registration requests"
-            className="w-full rounded-md border border-white/12 bg-[#131820] pl-9 pr-3 py-2 text-xs text-white placeholder:text-[#6C788B] focus:border-[#C83333] focus:outline-none min-h-[40px]"
+            className="instrument-well w-full pl-9 pr-3 py-2 text-xs text-white placeholder:text-[#647185] focus:border-[#C83333] focus:outline-none"
           />
         </div>
       </div>
 
       {statusMessage && (
-        <div className="flex items-center gap-2 rounded-md border border-emerald-600/35 bg-[#0F1B15] px-4 py-3 text-xs text-emerald-300">
+        <div className="flex items-center gap-2 rounded-[2px] border border-emerald-600/40 bg-[#0A130F] px-3.5 py-2.5 text-xs text-emerald-300">
           <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{statusMessage}</span>
         </div>
       )}
 
       {error && (
-        <div className="flex items-center gap-2 rounded-md border border-[#C83333]/50 bg-[#1A1214] px-4 py-3 text-xs text-red-200">
+        <div className="flex items-center gap-2 rounded-[2px] border border-[#C83333]/50 bg-[#1B1113] px-3.5 py-2.5 text-xs text-red-200">
           <ShieldAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Registrations Table / Cards */}
-      <div className="rounded-lg border border-white/10 bg-[#131820] overflow-hidden">
+      {/* Registrations Table */}
+      <div className="instrument-panel overflow-hidden">
         {loading ? (
-          <div className="py-12 text-center text-xs text-[#6C788B]">
-            Loading registrations from Firestore (max 50)...
+          <div className="py-12 text-center text-xs font-mono text-[#647185]">
+            Loading registrations from Firestore...
           </div>
         ) : filteredRecords.length === 0 ? (
-          <div className="py-12 text-center text-xs text-[#6C788B]">
+          <div className="py-12 text-center text-xs font-mono text-[#647185]">
             No registration records match this filter.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-white/8 bg-[#0F131A] text-[#6C788B]">
-                  <th className="py-3 px-4 font-medium">Engineer / Email</th>
-                  <th className="py-3 px-4 font-medium">Workshop</th>
-                  <th className="py-3 px-4 font-medium">Status</th>
-                  <th className="py-3 px-4 font-medium">PIN</th>
-                  <th className="py-3 px-4 font-medium">Trial Time</th>
-                  <th className="py-3 px-4 font-medium">Updated</th>
-                  <th className="py-3 px-4 font-medium text-right">Action</th>
+                <tr className="border-b border-white/10 bg-[#151B25] text-[10px] font-mono uppercase text-[#7C8A9F]">
+                  <th className="py-2.5 px-4 font-semibold">Engineer / Email</th>
+                  <th className="py-2.5 px-4 font-semibold">Workshop</th>
+                  <th className="py-2.5 px-4 font-semibold">Status</th>
+                  <th className="py-2.5 px-4 font-semibold">PIN</th>
+                  <th className="py-2.5 px-4 font-semibold">Trial</th>
+                  <th className="py-2.5 px-4 font-semibold">Updated</th>
+                  <th className="py-2.5 px-4 font-semibold text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/8">
+              <tbody className="divide-y divide-white/6 bg-[#0D1117]">
                 {filteredRecords.map((rec) => {
                   const trial = computeTrialStatus(rec.trialStartedAtMs, rec.extraTrialMs, nowMs);
                   const isSelected = selectedUid === rec.ownerId;
@@ -311,46 +319,44 @@ export const SuperAdminView: React.FC<SuperAdminViewProps> = ({ adminEmail }) =>
                     rec.status === 'approved'
                       ? 'text-emerald-400'
                       : rec.status === 'pending' || rec.status === 'trial'
-                      ? 'text-amber-400'
+                      ? 'text-amber-300'
                       : 'text-red-400';
 
                   return (
                     <tr
                       key={rec.ownerId}
                       className={`transition-colors ${
-                        isSelected ? 'bg-[#1A212C]' : 'hover:bg-[#171D27]'
+                        isSelected ? 'bg-[#18202C]' : 'hover:bg-[#141B26]'
                       }`}
                     >
-                      <td className="py-3.5 px-4">
-                        <p className="font-medium text-[#E6EBF2]">{rec.displayName}</p>
-                        <p className="font-mono text-[11px] text-[#9BA6B8]">{rec.email}</p>
+                      <td className="py-3 px-4">
+                        <p className="font-medium text-[#E8EDF4]">{rec.displayName}</p>
+                        <p className="font-mono text-[11px] text-[#7C8A9F]">{rec.email}</p>
                       </td>
-                      <td className="py-3.5 px-4 text-[#9BA6B8]">
-                        {rec.workshopName || '—'}
-                      </td>
-                      <td className={`py-3.5 px-4 font-medium capitalize ${statusTone}`}>
+                      <td className="py-3 px-4 text-[#98A4B8]">{rec.workshopName || '—'}</td>
+                      <td className={`py-3 px-4 font-mono uppercase text-[11px] font-semibold ${statusTone}`}>
                         {rec.status}
                       </td>
-                      <td className="py-3.5 px-4 font-mono tabular-nums text-[#E6EBF2]">
+                      <td className="py-3 px-4 font-mono tabular-nums text-[#E8EDF4]">
                         {rec.pinLast4 ? `•••• ${rec.pinLast4}` : 'Unset'}
                       </td>
-                      <td className="py-3.5 px-4 font-mono tabular-nums text-[#9BA6B8]">
+                      <td className="py-3 px-4 font-mono tabular-nums text-[#98A4B8]">
                         {rec.status === 'approved'
                           ? 'Unlocked'
                           : trial.isExpired
                           ? 'Expired'
                           : `${trial.formattedRemaining} left`}
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-[11px] text-[#6C788B] whitespace-nowrap">
+                      <td className="py-3 px-4 font-mono text-[11px] text-[#647185] whitespace-nowrap">
                         {formatDateTime(rec.updatedAtMs)}
                       </td>
-                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
                         <button
                           type="button"
-                          onClick={() => handleSelectRow(rec)}
-                          className="rounded-md border border-white/15 bg-[#0C0F14] px-3 py-1.5 text-[11px] font-medium text-[#E6EBF2] hover:border-[#C83333] hover:text-white transition-colors"
+                          onClick={() => handleOpenReview(rec)}
+                          className="instrument-btn-secondary px-3 py-1.5 text-[11px] font-medium text-[#E8EDF4] hover:border-[#C83333]"
                         >
-                          {isSelected ? 'Close' : 'Review / Verify PIN'}
+                          Review / Verify PIN
                         </button>
                       </td>
                     </tr>
@@ -362,38 +368,125 @@ export const SuperAdminView: React.FC<SuperAdminViewProps> = ({ adminEmail }) =>
         )}
       </div>
 
-      {/* Inline Review & 8-Digit PIN Verification Panel */}
-      {selectedRecord && (
-        <div className="rounded-lg border border-white/12 bg-[#131820] p-6 space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/8 pb-4">
-            <div>
-              <h2 className="font-display text-lg font-bold text-white">
-                Review: {selectedRecord.displayName}
-              </h2>
-              <p className="text-xs text-[#9BA6B8] font-mono mt-0.5">
-                {selectedRecord.email} · UID: {selectedRecord.ownerId.slice(0, 14)}…
-              </p>
+      {/* Review & 8-Digit PIN Verification Slide-Over Drawer */}
+      <InstrumentDrawer
+        open={Boolean(selectedRecord)}
+        onClose={() => setSelectedUid(null)}
+        side="right"
+        widthClass="max-w-[480px]"
+        title={selectedRecord ? `Review: ${selectedRecord.displayName}` : 'Review Registration'}
+        subtitle={
+          selectedRecord
+            ? `${selectedRecord.email} · UID ${selectedRecord.ownerId.slice(0, 12)}…`
+            : undefined
+        }
+        footer={
+          selectedRecord ? (
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={busyUid === selectedRecord.ownerId}
+                  onClick={() =>
+                    void handleDecision(
+                      selectedRecord,
+                      'approved',
+                      'Approved by RAMTi Super Admin.'
+                    )
+                  }
+                  className="instrument-btn-primary inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  Approve Access
+                </button>
+                <button
+                  type="button"
+                  disabled={busyUid === selectedRecord.ownerId}
+                  onClick={() => void handleExtendTrial(selectedRecord)}
+                  className="instrument-btn-secondary inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-[#E8EDF4] disabled:opacity-50"
+                >
+                  <Clock className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+                  Grant +1h Trial
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={busyUid === selectedRecord.ownerId}
+                  onClick={() =>
+                    void handleDecision(
+                      selectedRecord,
+                      'rejected',
+                      'Registration declined by Super Admin.'
+                    )
+                  }
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-[2px] border border-white/12 bg-[#080B0F] px-3 py-2 text-xs font-medium text-red-300 hover:border-red-500/50 disabled:opacity-50"
+                >
+                  <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                  Reject
+                </button>
+                {selectedRecord.status === 'approved' && (
+                  <button
+                    type="button"
+                    disabled={busyUid === selectedRecord.ownerId}
+                    onClick={() =>
+                      void handleDecision(
+                        selectedRecord,
+                        'revoked',
+                        'Access revoked by Super Admin.'
+                      )
+                    }
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-[2px] border border-red-600/45 bg-[#1B1113] px-3 py-2 text-xs font-medium text-red-200 hover:bg-[#271519] disabled:opacity-50"
+                  >
+                    <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
+                    Revoke Access
+                  </button>
+                )}
+              </div>
             </div>
-            <div className="text-xs text-[#9BA6B8] font-mono tabular-nums">
-              Status: <span className="text-white uppercase">{selectedRecord.status}</span>
+          ) : undefined
+        }
+      >
+        {selectedRecord && (
+          <div className="space-y-5">
+            {/* Account Summary Wells */}
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="instrument-well p-2.5">
+                <p className="text-[10px] font-mono text-[#647185]">STATUS</p>
+                <p className="mt-0.5 font-mono uppercase font-semibold text-white">
+                  {selectedRecord.status}
+                </p>
+              </div>
+              <div className="instrument-well p-2.5">
+                <p className="text-[10px] font-mono text-[#647185]">TRIAL WINDOW</p>
+                <p className="mt-0.5 font-mono tabular-nums text-[#E8EDF4]">
+                  {selectedRecord.status === 'approved'
+                    ? 'Unlocked'
+                    : selectedTrial?.isExpired
+                    ? 'Expired'
+                    : `${selectedTrial?.formattedRemaining} left`}
+                </p>
+              </div>
+              <div className="instrument-well p-2.5 col-span-2">
+                <p className="text-[10px] font-mono text-[#647185]">WORKSHOP / LAB</p>
+                <p className="mt-0.5 text-[#E8EDF4]">{selectedRecord.workshopName || 'Not provided'}</p>
+              </div>
             </div>
-          </div>
 
-          {/* 8-Digit PIN Hash Matcher */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-xs font-medium text-[#E6EBF2]">
-                <KeyRound className="w-4 h-4 text-[#C83333]" aria-hidden="true" />
+            {/* 8-Digit PIN Hash Matcher */}
+            <div className="space-y-3 border-t border-white/10 pt-4">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#E8EDF4]">
+                <KeyRound className="w-3.5 h-3.5 text-[#C83333]" aria-hidden="true" />
                 <span>Verify 8-Digit Registration PIN</span>
               </div>
               {selectedRecord.pinHash ? (
                 <>
-                  <p className="text-xs text-[#9BA6B8]">
-                    Registered PIN ends in{' '}
+                  <p className="text-xs leading-relaxed text-[#98A4B8]">
+                    Stored PIN ends in{' '}
                     <span className="font-mono tabular-nums text-white">
                       •••• {selectedRecord.pinLast4}
                     </span>
-                    . Enter the full 8-digit PIN supplied by the user to verify an exact salted SHA-256 hash match.
+                    . Enter the full 8-digit PIN provided by the engineer to check the salted SHA-256 digest.
                   </p>
                   <div className="flex items-center gap-2">
                     <input
@@ -405,17 +498,17 @@ export const SuperAdminView: React.FC<SuperAdminViewProps> = ({ adminEmail }) =>
                         setVerifyPinInput(sanitizePinInput(e.target.value));
                         setPinCheckResult('idle');
                       }}
-                      placeholder="Enter 8-digit PIN"
+                      placeholder="00000000"
                       aria-label="Enter 8-digit PIN to verify"
-                      className="flex-1 rounded-md border border-white/15 bg-[#0C0F14] px-3 py-2 font-mono tabular-nums tracking-[0.2em] text-sm text-white focus:border-[#C83333] focus:outline-none min-h-[42px]"
+                      className="instrument-well flex-1 px-3 py-2 font-mono tabular-nums tracking-[0.22em] text-sm text-white focus:border-[#C83333] focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => void handleVerifyPin()}
                       disabled={verifyPinInput.length !== 8}
-                      className="rounded-md border border-white/15 bg-[#1A212C] px-4 py-2 text-xs font-medium text-white hover:bg-[#232C3A] disabled:opacity-50 min-h-[42px] whitespace-nowrap"
+                      className="instrument-btn-secondary px-3.5 py-2 text-xs font-medium text-white disabled:opacity-45 whitespace-nowrap"
                     >
-                      Verify PIN
+                      Verify
                     </button>
                   </div>
                   {pinCheckResult === 'match' && (
@@ -432,14 +525,18 @@ export const SuperAdminView: React.FC<SuperAdminViewProps> = ({ adminEmail }) =>
                   )}
                 </>
               ) : (
-                <p className="text-xs text-[#6C788B]">
-                  This user has started their 1-hour free trial but has not submitted an 8-digit registration PIN yet.
+                <p className="instrument-well p-3 text-xs text-[#7C8A9F]">
+                  This user started their 1-hour free trial but has not submitted an 8-digit registration PIN yet.
                 </p>
               )}
             </div>
 
-            <div className="space-y-3">
-              <label htmlFor="admin-review-note" className="block text-xs font-medium text-[#E6EBF2]">
+            {/* Review Note */}
+            <div className="space-y-2 border-t border-white/10 pt-4">
+              <label
+                htmlFor="admin-review-note"
+                className="block text-xs font-semibold text-[#E8EDF4]"
+              >
                 Admin Review Note (Visible to User)
               </label>
               <textarea
@@ -449,74 +546,23 @@ export const SuperAdminView: React.FC<SuperAdminViewProps> = ({ adminEmail }) =>
                 value={reviewNote}
                 onChange={(e) => setReviewNote(e.target.value)}
                 placeholder="e.g. Verified 8-digit PIN via phone confirmation."
-                className="w-full rounded-md border border-white/15 bg-[#0C0F14] px-3 py-2 text-xs text-white placeholder:text-[#4F5A6B] focus:border-[#C83333] focus:outline-none"
+                className="instrument-well w-full px-3 py-2 text-xs text-white placeholder:text-[#4F5A6B] focus:border-[#C83333] focus:outline-none"
               />
             </div>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-white/8">
-            <button
-              type="button"
-              disabled={busyUid === selectedRecord.ownerId}
-              onClick={() =>
-                void handleDecision(
-                  selectedRecord,
-                  'approved',
-                  'Approved by RAMTi Super Admin.'
-                )
-              }
-              className="inline-flex items-center gap-2 rounded-md bg-[#C83333] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#DC3C3C] disabled:opacity-60 min-h-[42px]"
-            >
-              <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-              Approve Access
-            </button>
-
-            <button
-              type="button"
-              disabled={busyUid === selectedRecord.ownerId}
-              onClick={() => void handleExtendTrial(selectedRecord)}
-              className="inline-flex items-center gap-2 rounded-md border border-white/15 bg-[#1A212C] px-4 py-2.5 text-xs font-medium text-[#E6EBF2] hover:bg-[#232C3A] disabled:opacity-60 min-h-[42px]"
-            >
-              <Clock className="w-4 h-4 text-amber-400" aria-hidden="true" />
-              Grant +1h Trial
-            </button>
-
-            <button
-              type="button"
-              disabled={busyUid === selectedRecord.ownerId}
-              onClick={() =>
-                void handleDecision(
-                  selectedRecord,
-                  'rejected',
-                  'Registration declined by Super Admin.'
-                )
-              }
-              className="inline-flex items-center gap-2 rounded-md border border-white/15 bg-[#0C0F14] px-4 py-2.5 text-xs font-medium text-red-300 hover:border-red-500/50 disabled:opacity-60 min-h-[42px]"
-            >
-              <XCircle className="w-4 h-4" aria-hidden="true" />
-              Reject
-            </button>
-
-            {selectedRecord.status === 'approved' && (
-              <button
-                type="button"
-                disabled={busyUid === selectedRecord.ownerId}
-                onClick={() =>
-                  void handleDecision(
-                    selectedRecord,
-                    'revoked',
-                    'Access revoked by Super Admin.'
-                  )
-                }
-                className="inline-flex items-center gap-2 rounded-md border border-red-600/40 bg-[#1A1214] px-4 py-2.5 text-xs font-medium text-red-200 hover:bg-[#26161A] disabled:opacity-60 min-h-[42px]"
-              >
-                <ShieldAlert className="w-4 h-4" aria-hidden="true" />
-                Revoke Access
-              </button>
+            {statusMessage && (
+              <div className="rounded-[2px] border border-emerald-600/40 bg-[#0A130F] px-3 py-2 text-xs text-emerald-300">
+                {statusMessage}
+              </div>
+            )}
+            {error && (
+              <div className="rounded-[2px] border border-[#C83333]/50 bg-[#1B1113] px-3 py-2 text-xs text-red-200">
+                {error}
+              </div>
             )}
           </div>
-        </div>
-      )}
+        )}
+      </InstrumentDrawer>
     </div>
   );
 };

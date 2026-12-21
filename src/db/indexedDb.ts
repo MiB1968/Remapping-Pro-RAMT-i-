@@ -243,6 +243,22 @@ export async function listSyncQueue(): Promise<SyncQueueItem[]> {
   return db.getAll('syncQueue');
 }
 
+export async function markSyncQueueSynced(): Promise<void> {
+  const db = await getDb();
+  const tx = db.transaction('syncQueue', 'readwrite');
+  const all = await tx.store.getAll();
+  for (const item of all) {
+    if (item.status !== 'synced') {
+      await tx.store.put({
+        ...item,
+        status: 'synced',
+        localUpdatedAt: new Date().toISOString(),
+      });
+    }
+  }
+  await tx.done;
+}
+
 export async function listMapPacks(): Promise<MapPackRecord[]> {
   const db = await getDb();
   const all = await db.getAll('mapPacks');
