@@ -96,6 +96,7 @@ import { LandingPageView } from './components/LandingPageView';
 import { AccessGateView } from './components/AccessGateView';
 import { SuperAdminView } from './components/SuperAdminView';
 import { TrialPinModal } from './components/TrialPinModal';
+import { VoiceSystemGuideDock } from './components/VoiceSystemGuideDock';
 
 const DEFAULT_RAMTI_LOGO = '/src/assets/images/ramti_emblem_mark_1797851310784.jpg';
 
@@ -211,7 +212,7 @@ export default function App() {
     };
   }, [accountMenuOpen]);
 
-  const refreshAIStatus = useCallback(async (ollamaEndpoint?: string) => {
+  const refreshAIStatus = useCallback(async (ollamaEndpoint?: string, explicitUserCheck = false) => {
     try {
       const health = await fetchBackendHealth();
       setBackendHealth(health);
@@ -219,7 +220,9 @@ export default function App() {
       setBackendHealth(null);
     }
     try {
-      const ollama = await checkLocalOllama(ollamaEndpoint || DEFAULT_SETTINGS.ollamaEndpoint);
+      const ollama = await checkLocalOllama(ollamaEndpoint || DEFAULT_SETTINGS.ollamaEndpoint, {
+        allowBrowserLoopback: explicitUserCheck,
+      });
       setOllamaStatus(ollama);
     } catch {
       setOllamaStatus(null);
@@ -956,7 +959,7 @@ export default function App() {
                   onUpdateSettings={handleUpdateSettings}
                   backendHealth={backendHealth}
                   ollamaStatus={ollamaStatus}
-                  onRefreshStatus={() => refreshAIStatus(settings.ollamaEndpoint)}
+                  onRefreshStatus={() => refreshAIStatus(settings.ollamaEndpoint, true)}
                   onSyncToCloud={handleSyncToCloud}
                   syncingCloud={syncingCloud}
                   cloudSyncStatus={cloudSyncStatus}
@@ -987,6 +990,28 @@ export default function App() {
           <WifiOff className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
           Offline Mode — Local IndexedDB active; cloud Gemini paused.
         </div>
+      )}
+
+      {hydrated && (
+        <VoiceSystemGuideDock
+          activeSection={activeSection}
+          activeEcu={activeEcu}
+          files={files}
+          mapPacks={mapPacks}
+          checksumLogs={checksumLogs}
+          syncQueue={syncQueue}
+          settings={settings}
+          backendHealth={backendHealth}
+          ollamaStatus={ollamaStatus}
+          isOnline={isOnline}
+          isSuperAdmin={isSuperAdmin}
+          onNavigate={navigate}
+          onUpdateSettings={handleUpdateSettings}
+          onRefreshAIStatus={() => refreshAIStatus(settings.ollamaEndpoint, true)}
+          onLogAction={(action, detail, engine) =>
+            handleLogAction(action, detail, activeSection, engine)
+          }
+        />
       )}
     </div>
   );

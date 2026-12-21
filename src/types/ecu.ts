@@ -119,6 +119,20 @@ export interface PerformancePoint {
 
 export type AIEngine = 'gemini' | 'ollama';
 
+export type AllowedGeminiModelId =
+  | 'gemini-helium'
+  | 'gemini-4-hydrogen'
+  | 'gemini-3.5-flash-lite';
+
+export type GeminiVoiceName = 'Kore' | 'Puck' | 'Charon' | 'Fenrir' | 'Zephyr';
+
+export interface CascadeAttemptLog {
+  engine: AIEngine;
+  model: string;
+  status: 'success' | 'exhausted' | 'unavailable' | 'skipped' | 'failed';
+  reason?: string;
+}
+
 export type AITaskType =
   | 'advanced_reasoning'
   | 'ecu_identification'
@@ -137,6 +151,7 @@ export interface AIMessage {
   taskType: AITaskType;
   timestamp: string;
   verificationNotice?: string;
+  failoverTrail?: CascadeAttemptLog[];
   structuredData?: Record<string, unknown>;
 }
 
@@ -181,12 +196,15 @@ export interface HardwareInterfaceSpec {
 }
 
 export interface AppSettings {
-  preferredGeminiModel: 'gemini-helium' | 'gemini-3.5-flash-lite';
+  preferredGeminiModel: AllowedGeminiModelId;
+  enableGeminiCascade: boolean;
   defaultThinkingLevel: 'minimal' | 'low' | 'medium' | 'high';
   routingMode: 'auto' | 'gemini-only' | 'ollama-only';
   ollamaEndpoint: string;
   ollamaModel: string;
   allowOfflineFallback: boolean;
+  voiceAutoSpeak: boolean;
+  geminiVoiceName: GeminiVoiceName;
   customLogoDataUrl?: string;
   updatedAt: string;
 }

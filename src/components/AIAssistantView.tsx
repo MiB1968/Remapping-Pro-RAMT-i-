@@ -16,12 +16,13 @@ import type {
   VehicleEcuRecord,
 } from '../types/ecu';
 import { decideAIRoute } from '../utils/aiRouter';
+import { buildGeminiCascadeChain, formatFailoverTrailSummary } from '../utils/aiCascade';
 import {
   type BackendHealthStatus,
   type OllamaStatus,
   requestDocumentAnalysisAI,
   requestReportGenerationAI,
-  sendTechnicalReasoning,
+  sendCascadeChatRequest,
 } from '../services/aiService';
 
 interface AIAssistantViewProps {
@@ -151,15 +152,16 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
         .slice(-8)
         .map((m) => ({ role: m.role, content: m.content }));
 
-      const res = await sendTechnicalReasoning({
-        engine: routePreview.engine,
+      const res = await sendCascadeChatRequest({
         prompt: trimmed,
         history,
+        taskType,
         contextSummary: contextSummary || undefined,
-        geminiModel: settings.preferredGeminiModel,
+        settings,
+        isOnline,
+        geminiConfigured: Boolean(backendHealth?.geminiConfigured),
+        ollamaStatus,
         thinkingLevel,
-        ollamaEndpoint: settings.ollamaEndpoint,
-        ollamaModel: settings.ollamaModel,
       });
 
       await onAddMessage({
@@ -171,16 +173,24 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
         taskType,
         timestamp: res.timestamp,
         verificationNotice: res.verificationNotice,
+        failoverTrail: res.failoverTrail,
       });
 
-      onLogAction('AI Reasoning Query', `Engine: ${res.engine} (${res.model}) · Task: ${taskType}`, res.engine);
+      onLogAction(
+        'AI Reasoning Query',
+        `Engine: ${res.engine} (${res.model}) · Task: ${taskType}${
+          res.failoverTrail.length > 1 ? ` · Trail: ${formatFailoverTrailSummary(res.failoverTrail)}` : ''
+        }`,
+        res.engine
+      );
     } catch (err) {
-      const apiErr = err as { message?: string; actionHint?: string };
+      const apiErr = err as { message?: string; actionHint?: string; failoverTrail?: AIMessage['failoverTrail'] };
       await onAddMessage({
         id: `msg-e-${Date.now()}`,
         role: 'error',
         content: `${apiErr?.message || 'AI request failed.'}${apiErr?.actionHint ? ` — ${apiErr.actionHint}` : ''}`,
         taskType,
+        failoverTrail: apiErr?.failoverTrail,
         timestamp: new Date().toISOString(),
       });
     } finally {
@@ -344,7 +354,10 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
             <strong className={routePreview.allowed ? 'font-mono text-[#E8EDF4]' : 'font-mono text-amber-300'}>
               {routePreview.allowed
                 ? routePreview.engine === 'gemini'
-                  ? `Google Gemini (${settings.preferredGeminiModel})`
+                  ? `Google Gemini (${buildGeminiCascadeChain(
+                      settings.preferredGeminiModel,
+                      settings.enableGeminiCascade !== false
+                    ).join(' -> ')} -> Ollama)`
                   : `Ollama Local (${settings.ollamaModel})`
                 : 'Blocked (no silent substitution)'}
             </strong>
@@ -427,6 +440,11 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
                     </span>
                   </div>
                   <div className="whitespace-pre-wrap leading-relaxed text-[13px]">{msg.content}</div>
+                  {msg.failoverTrail && msg.failoverTrail.length > 1 && (
+                    <p className="mt-2 pt-2 border-t border-white/8 text-[11px] font-mono text-amber-300">
+                      Cascade Trail: {formatFailoverTrailSummary(msg.failoverTrail)}
+                    </p>
+                  )}
                   {msg.verificationNotice && (
                     <p className="mt-3 pt-2 border-t border-white/8 text-[11px] font-mono text-[#647185]">
                       {msg.verificationNotice}

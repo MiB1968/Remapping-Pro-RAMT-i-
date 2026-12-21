@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decideAIRoute } from './aiRouter';
+import { decideAIRoute, decidePostGeminiExhaustionFallback } from './aiRouter';
 
 test('routes advanced reasoning to Gemini when online and configured', () => {
   const decision = decideAIRoute({
@@ -71,3 +71,31 @@ test('falls back to Ollama for text reasoning when Gemini unavailable and fallba
   assert.equal(decision.engine, 'ollama');
   assert.equal(decision.isFallback, true);
 });
+
+test('proceeds to Ollama when all Gemini pre-models are exhausted on supported reasoning tasks', () => {
+  const decision = decidePostGeminiExhaustionFallback({
+    taskType: 'advanced_reasoning',
+    routingMode: 'auto',
+    isOnline: true,
+    geminiConfigured: true,
+    ollamaReachable: true,
+    allowOfflineFallback: true,
+  });
+  assert.equal(decision.allowed, true);
+  assert.equal(decision.engine, 'ollama');
+  assert.equal(decision.isFallback, true);
+});
+
+test('blocks Ollama failover after Gemini exhaustion when locked to gemini-only', () => {
+  const decision = decidePostGeminiExhaustionFallback({
+    taskType: 'advanced_reasoning',
+    routingMode: 'gemini-only',
+    isOnline: true,
+    geminiConfigured: true,
+    ollamaReachable: true,
+    allowOfflineFallback: true,
+  });
+  assert.equal(decision.allowed, false);
+  assert.ok(decision.blockedReason);
+});
+

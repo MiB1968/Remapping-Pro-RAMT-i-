@@ -21,6 +21,8 @@ import type {
 import type { BackendHealthStatus, OllamaStatus } from '../services/aiService';
 import { exportLocalBackupJson } from '../db/indexedDb';
 import { useFirebaseAuth } from '../contexts/FirebaseContext';
+import { buildGeminiCascadeChain } from '../utils/aiCascade';
+import { OllamaSetupGuide } from './OllamaSetupGuide';
 import { PWAInstallButton } from './PWAInstallButton';
 
 export const KnowledgeDatabaseView: React.FC<{ records: VehicleEcuRecord[] }> = ({ records }) => (
@@ -447,9 +449,32 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 }
                 className="instrument-well mt-1 w-full px-3 py-2 font-mono text-[#E8EDF4] focus:border-[#C83333] focus:outline-none"
               >
-                <option value="gemini-helium">gemini-helium (Recommended Reasoning & Calibration)</option>
-                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast Lightweight Queries)</option>
+                <option value="gemini-helium">gemini-helium (Primary Pre-Model)</option>
+                <option value="gemini-4-hydrogen">gemini-4-hydrogen (Secondary Pre-Model)</option>
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast Lightweight Pre-Model)</option>
               </select>
+            </div>
+
+            <div className="instrument-well p-3 space-y-2">
+              <label className="flex items-center gap-2.5 text-[#E8EDF4]">
+                <input
+                  type="checkbox"
+                  checked={settings.enableGeminiCascade !== false}
+                  onChange={(e) =>
+                    onUpdateSettings({ ...settings, enableGeminiCascade: e.target.checked })
+                  }
+                  className="accent-[#C83333]"
+                />
+                Auto-cascade across Gemini pre-models when tokens/quota run out
+              </label>
+              <p className="font-mono text-[10.5px] text-[#98A4B8]">
+                Active Failover Order:{' '}
+                {buildGeminiCascadeChain(
+                  settings.preferredGeminiModel,
+                  settings.enableGeminiCascade !== false
+                ).join(' -> ')}{' '}
+                -&gt; Ollama ({settings.ollamaModel})
+              </p>
             </div>
 
             <div>
@@ -486,8 +511,42 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 onChange={(e) => onUpdateSettings({ ...settings, allowOfflineFallback: e.target.checked })}
                 className="accent-[#C83333]"
               />
-              Allow Ollama fallback for supported text reasoning when Gemini is offline
+              Proceed to Local Ollama after Gemini pre-models exhaust tokens or offline
             </label>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/8">
+              <label className="flex items-center gap-2.5 text-[#E8EDF4]">
+                <input
+                  type="checkbox"
+                  checked={settings.voiceAutoSpeak}
+                  onChange={(e) => onUpdateSettings({ ...settings, voiceAutoSpeak: e.target.checked })}
+                  className="accent-[#C83333]"
+                />
+                Voice Guide auto-speak replies
+              </label>
+              <div>
+                <label htmlFor="set-voice" className="block text-[10px] font-mono uppercase text-[#98A4B8]">
+                  Voice Guide TTS Persona
+                </label>
+                <select
+                  id="set-voice"
+                  value={settings.geminiVoiceName}
+                  onChange={(e) =>
+                    onUpdateSettings({
+                      ...settings,
+                      geminiVoiceName: e.target.value as AppSettings['geminiVoiceName'],
+                    })
+                  }
+                  className="instrument-well mt-1 w-full px-2.5 py-1.5 font-mono text-[#E8EDF4]"
+                >
+                  <option value="Kore">Kore</option>
+                  <option value="Puck">Puck</option>
+                  <option value="Charon">Charon</option>
+                  <option value="Fenrir">Fenrir</option>
+                  <option value="Zephyr">Zephyr</option>
+                </select>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -589,6 +648,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </section>
       </div>
+
+      <section className="instrument-panel p-5">
+        <OllamaSetupGuide
+          settings={settings}
+          ollamaStatus={ollamaStatus}
+          onRefreshStatus={onRefreshStatus}
+          onUpdateSettings={onUpdateSettings}
+        />
+      </section>
     </div>
   );
 };

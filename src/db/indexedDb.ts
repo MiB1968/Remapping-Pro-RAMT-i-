@@ -119,11 +119,14 @@ export function getDb(): Promise<IDBPDatabase<RamtiDB>> {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   preferredGeminiModel: 'gemini-helium',
+  enableGeminiCascade: true,
   defaultThinkingLevel: 'medium',
   routingMode: 'auto',
   ollamaEndpoint: 'http://127.0.0.1:11434',
   ollamaModel: 'llama3.1:8b',
   allowOfflineFallback: true,
+  voiceAutoSpeak: true,
+  geminiVoiceName: 'Kore',
   updatedAt: new Date().toISOString(),
 };
 

@@ -176,3 +176,63 @@ export function decideAIRoute(ctx: RouterContext): RouterDecision {
       : 'GEMINI_API_KEY is not configured on the backend and local Ollama is unreachable.',
   };
 }
+
+/**
+ * Evaluates whether an exhausted Gemini pre-model cascade may automatically
+ * proceed to the local Ollama runtime without violating privacy or capability locks.
+ */
+export function decidePostGeminiExhaustionFallback(
+  ctx: RouterContext
+): RouterDecision {
+  const needsGeminiCapability =
+    Boolean(ctx.requiresMultimodal) ||
+    Boolean(ctx.requiresStructuredSchema) ||
+    (ctx.taskType === 'documentation_analysis' && Boolean(ctx.requiresMultimodal));
+
+  if (ctx.routingMode === 'gemini-only') {
+    return {
+      allowed: false,
+      isFallback: false,
+      reason: 'All Gemini pre-models exhausted and routing mode is locked to Gemini Only.',
+      blockedReason:
+        'All configured Gemini pre-models exhausted token/quota limits. Switch Routing Mode to Auto in Settings to allow local Ollama failover.',
+    };
+  }
+
+  if (!ctx.allowOfflineFallback) {
+    return {
+      allowed: false,
+      isFallback: false,
+      reason: 'All Gemini pre-models exhausted and local Ollama fallback is disabled.',
+      blockedReason:
+        'All Gemini pre-models exhausted token/quota limits and local Ollama fallback is turned off in Settings.',
+    };
+  }
+
+  if (needsGeminiCapability || GEMINI_REQUIRED_CAPABILITIES.has(ctx.taskType)) {
+    return {
+      allowed: false,
+      isFallback: false,
+      reason: 'All Gemini pre-models exhausted; refusing silent substitution for Gemini-locked capability.',
+      blockedReason: `All Gemini pre-models exhausted quota and task "${ctx.taskType}" requires validated Gemini multimodal/structured output.`,
+    };
+  }
+
+  if (!ctx.ollamaReachable) {
+    return {
+      allowed: false,
+      isFallback: false,
+      reason: 'All Gemini pre-models exhausted and local Ollama runtime is unreachable.',
+      blockedReason:
+        'All Gemini pre-models are out of quota/unavailable, and Local Ollama is not running. Follow the Local Ollama Setup Guide to start Ollama.',
+    };
+  }
+
+  return {
+    allowed: true,
+    engine: 'ollama',
+    reason: 'All Gemini pre-models exhausted quota; automatically proceeded to local Ollama runtime.',
+    isFallback: true,
+  };
+}
+

@@ -11,6 +11,8 @@ import {
   isGeminiConfigured,
   normalizeGeminiError,
   runTechnicalReasoning,
+  synthesizeVoiceSpeech,
+  transcribeVoiceAudio,
 } from './server/geminiService';
 import {
   checkOllamaStatus,
@@ -42,6 +44,7 @@ async function createServer() {
       service: 'RAMTi ECU Remapping Platform API',
       geminiConfigured: isGeminiConfigured(),
       availableGeminiModels: ALLOWED_GEMINI_MODELS,
+      geminiCascadeChain: ALLOWED_GEMINI_MODELS,
       routingPolicy: {
         advancedReasoning: 'gemini',
         ecuIdentification: 'gemini',
@@ -53,9 +56,9 @@ async function createServer() {
     });
   });
 
-  // Multi-turn technical reasoning & troubleshooting
+  // Multi-turn technical reasoning & troubleshooting (with Gemini pre-model cascade)
   app.post('/api/ai/chat', async (req: Request, res: Response) => {
-    const { prompt, history, contextSummary, model, thinkingLevel } = req.body ?? {};
+    const { prompt, history, contextSummary, model, thinkingLevel, enableCascade } = req.body ?? {};
     if (typeof prompt !== 'string' || !prompt.trim()) {
       res.status(400).json({ error: 'A non-empty engineering prompt is required.', code: 'INVALID_INPUT' });
       return;
@@ -79,9 +82,10 @@ async function createServer() {
       const result = await runTechnicalReasoning({
         prompt: prompt.trim(),
         history: safeHistory,
-        contextSummary: typeof contextSummary === 'string' ? contextSummary.slice(0, 6000) : undefined,
+        contextSummary: typeof contextSummary === 'string' ? contextSummary.slice(0, 12000) : undefined,
         model: typeof model === 'string' ? model : undefined,
         thinkingLevel: typeof thinkingLevel === 'string' ? thinkingLevel : undefined,
+        enableCascade: enableCascade !== false,
       });
       res.json(result);
     } catch (error) {
@@ -207,7 +211,7 @@ async function createServer() {
 
   // Traceable technical analysis report generator
   app.post('/api/ai/generate-report', async (req: Request, res: Response) => {
-    const { projectName, vehicleSummary, ecuSummary, fileHashes, calibrationNotes, performanceSummary, model } =
+    const { projectName, vehicleSummary, ecuSummary, fileHashes, calibrationNotes, performanceSummary, model, enableCascade } =
       req.body ?? {};
     if (typeof projectName !== 'string' || !projectName.trim()) {
       res.status(400).json({ error: 'Project name is required to generate a report.', code: 'INVALID_INPUT' });
@@ -225,6 +229,49 @@ async function createServer() {
         calibrationNotes: typeof calibrationNotes === 'string' ? calibrationNotes.slice(0, 4000) : '',
         performanceSummary: typeof performanceSummary === 'string' ? performanceSummary.slice(0, 4000) : '',
         model: typeof model === 'string' ? model : undefined,
+        enableCascade: enableCascade !== false,
+      });
+      res.json(result);
+    } catch (error) {
+      const normalized = normalizeGeminiError(error);
+      res.status(normalized.status).json(normalized);
+    }
+  });
+
+  // Voice transcription (Gemini v1beta audio STT)
+  app.post('/api/ai/voice/transcribe', async (req: Request, res: Response) => {
+    const { audioBase64, mimeType } = req.body ?? {};
+    if (typeof audioBase64 !== 'string' || audioBase64.length < 16) {
+      res.status(400).json({ error: 'Recorded audio payload is required.', code: 'INVALID_INPUT' });
+      return;
+    }
+    if (audioBase64.length > 10 * 1024 * 1024) {
+      res.status(400).json({ error: 'Audio recording exceeds maximum allowed upload size.', code: 'INPUT_TOO_LARGE' });
+      return;
+    }
+    try {
+      const result = await transcribeVoiceAudio({
+        audioBase64,
+        mimeType: typeof mimeType === 'string' ? mimeType.split(';')[0].trim() : 'audio/webm',
+      });
+      res.json(result);
+    } catch (error) {
+      const normalized = normalizeGeminiError(error);
+      res.status(normalized.status).json(normalized);
+    }
+  });
+
+  // Voice synthesis (Gemini v1beta audio TTS returning base64 WAV)
+  app.post('/api/ai/voice/speak', async (req: Request, res: Response) => {
+    const { text, voice } = req.body ?? {};
+    if (typeof text !== 'string' || !text.trim()) {
+      res.status(400).json({ error: 'Text is required for speech synthesis.', code: 'INVALID_INPUT' });
+      return;
+    }
+    try {
+      const result = await synthesizeVoiceSpeech({
+        text: text.trim().slice(0, 2200),
+        voice: typeof voice === 'string' ? voice : undefined,
       });
       res.json(result);
     } catch (error) {
