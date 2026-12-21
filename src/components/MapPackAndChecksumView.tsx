@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDown,
@@ -84,6 +84,8 @@ interface MapPackAndChecksumViewProps {
   settings: AppSettings;
   isOnline: boolean;
   geminiConfigured: boolean;
+  centerTab?: CenterModeTab;
+  onCenterTabChange?: (tab: CenterModeTab) => void;
 }
 
 type CenterModeTab = 'table' | 'surface' | 'hexdiff';
@@ -123,6 +125,8 @@ export function MapPackAndChecksumView({
   settings,
   isOnline,
   geminiConfigured,
+  centerTab,
+  onCenterTabChange,
 }: MapPackAndChecksumViewProps) {
   const importInputRef = useRef<HTMLInputElement | null>(null);
   const workspaceGridRef = useRef<HTMLDivElement | null>(null);
@@ -153,7 +157,22 @@ export function MapPackAndChecksumView({
   const [pendingDeletePackId, setPendingDeletePackId] = useState<string | null>(null);
 
   // Center Mode & Toolbar state
-  const [centerMode, setCenterMode] = useState<CenterModeTab>('table');
+  const [centerMode, setCenterModeState] = useState<CenterModeTab>(centerTab || 'table');
+
+  const setCenterMode = useCallback(
+    (mode: CenterModeTab) => {
+      setCenterModeState(mode);
+      onCenterTabChange?.(mode);
+    },
+    [onCenterTabChange]
+  );
+
+  useEffect(() => {
+    if (centerTab && centerTab !== centerMode) {
+      setCenterModeState(centerTab);
+    }
+  }, [centerTab, centerMode]);
+
   const [tableSearchQuery, setTableSearchQuery] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<'all' | WorkbenchRowStatus>('all');
   const [sortKey, setSortKey] = useState<WorkbenchSortKey>('name');

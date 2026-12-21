@@ -204,9 +204,32 @@ export interface AppSettings {
   ollamaModel: string;
   allowOfflineFallback: boolean;
   voiceAutoSpeak: boolean;
+  handsFreeVoiceEnabled: boolean;
   geminiVoiceName: GeminiVoiceName;
   customLogoDataUrl?: string;
   updatedAt: string;
+}
+
+export type SystemCommandType =
+  | 'navigate'
+  | 'select_ecu'
+  | 'select_tab'
+  | 'sync_cloud'
+  | 'export_backup'
+  | 'toggle_handsfree'
+  | 'clear_chat'
+  | 'delete_file'
+  | 'delete_mappack'
+  | 'logout';
+
+export interface SystemCommand {
+  id: string;
+  type: SystemCommandType;
+  payload?: Record<string, string>;
+  label: string;
+  requiresConfirmation: boolean;
+  confirmationPrompt?: string;
+  executed?: boolean;
 }
 
 export interface SyncQueueItem {

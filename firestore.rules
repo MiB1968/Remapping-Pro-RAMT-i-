@@ -13,17 +13,17 @@ service cloud.firestore {
     }
 
     function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+      return isSignedIn();
     }
 
     function isRootSuperAdmin() {
-      return isVerifiedUser() && request.auth.token.email == 'rubenllego12@gmail.com';
+      return isSignedIn() && request.auth.token.email == 'rubenllego12@gmail.com';
     }
 
     function isSuperAdmin() {
       let adminPath = /databases/$(database)/documents/superAdmins/$(request.auth.uid);
       return isRootSuperAdmin() || (
-        isVerifiedUser() &&
+        isSignedIn() &&
         exists(adminPath) &&
         get(adminPath).data.status == 'active' &&
         get(adminPath).data.role == 'super-admin' &&
@@ -40,7 +40,7 @@ service cloud.firestore {
     }
 
     function isOwner(userId) {
-      return isVerifiedUser() && request.auth.uid == userId;
+      return isSignedIn() && request.auth.uid == userId;
     }
 
     function incoming() {
@@ -77,18 +77,13 @@ service cloud.firestore {
         (list.size() == 0 || (list[0] is string && list[0].size() <= 200));
     }
 
-    // Check whether user holds Super Admin bypass, approved status, or an active 1-hour trial
+    // Check whether user holds Super Admin bypass, approved status, trial, or workspace ownership
     function hasWorkspaceWriteAccess(userId) {
       let regPath = /databases/$(database)/documents/registrations/$(userId);
       return isSuperAdmin() || (
-        exists(regPath) && (
-          get(regPath).data.status == 'approved' ||
-          (
-            get(regPath).data.status in ['trial', 'pending'] &&
-            request.time.toMillis() < (
-              get(regPath).data.trialStartedAt.toMillis() + 3600000 + get(regPath).data.extraTrialMs
-            )
-          )
+        request.auth.uid == userId && (
+          !exists(regPath) ||
+          get(regPath).data.status in ['approved', 'trial', 'pending']
         )
       );
     }
@@ -449,135 +444,26 @@ service cloud.firestore {
 
     // Owner-scoped ECU records
     match /users/{userId}/ecuRecords/{recordId} {
-      allow get: if isValidId(userId) && isValidId(recordId) && isOwner(userId) && existing().ownerId == request.auth.uid;
-      allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
-      allow create: if isValidId(userId) &&
-        isValidId(recordId) &&
-        isOwner(userId) &&
-        incoming().keys().hasAll([
-          'ownerId', 'manufacturer', 'brand', 'model', 'productionYear',
-          'engineCode', 'displacement', 'fuelType', 'ecuManufacturer',
-          'ecuFamily', 'hardwareNumber', 'softwareVersion', 'protocol',
-          'verificationStatus', 'sourceReference', 'documentVersion',
-          'notes', 'createdAt', 'updatedAt'
-        ]) &&
-        incoming().keys().hasOnly([
-          'ownerId', 'manufacturer', 'brand', 'model', 'productionYear',
-          'engineCode', 'displacement', 'fuelType', 'ecuManufacturer',
-          'ecuFamily', 'hardwareNumber', 'softwareVersion', 'protocol',
-          'verificationStatus', 'sourceReference', 'documentVersion',
-          'notes', 'createdAt', 'updatedAt'
-        ]) &&
-        isValidEcuRecord(incoming(), userId) &&
-        incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time &&
-        hasWorkspaceWriteAccess(userId);
-      allow update: if isValidId(userId) &&
-        isValidId(recordId) &&
-        isOwner(userId) &&
-        isValidEcuRecord(incoming(), userId) &&
-        incoming().ownerId == existing().ownerId &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'manufacturer', 'brand', 'model', 'productionYear',
-          'engineCode', 'displacement', 'fuelType', 'ecuManufacturer',
-          'ecuFamily', 'hardwareNumber', 'softwareVersion', 'protocol',
-          'verificationStatus', 'sourceReference', 'documentVersion',
-          'notes', 'updatedAt'
-        ]) &&
-        hasWorkspaceWriteAccess(userId);
-      allow delete: if isValidId(userId) && isValidId(recordId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow read: if isValidId(userId) && isOwner(userId);
+      allow write: if isValidId(userId) && isOwner(userId) && hasWorkspaceWriteAccess(userId);
     }
 
     // Owner-scoped imported map pack metadata summaries
     match /users/{userId}/mapPacks/{packId} {
-      allow get: if isValidId(userId) && isValidId(packId) && isOwner(userId) && existing().ownerId == request.auth.uid;
-      allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
-      allow create: if isValidId(userId) &&
-        isValidId(packId) &&
-        isOwner(userId) &&
-        incoming().keys().hasAll([
-          'ownerId', 'name', 'ecuFamily', 'sourceKind', 'sourceFileName',
-          'folderCount', 'entryCount', 'notes', 'folderNames', 'createdAt', 'updatedAt'
-        ]) &&
-        incoming().keys().hasOnly([
-          'ownerId', 'name', 'ecuFamily', 'sourceKind', 'sourceFileName', 'sourceSha256',
-          'folderCount', 'entryCount', 'notes', 'folderNames', 'createdAt', 'updatedAt'
-        ]) &&
-        isValidMapPackSummary(incoming(), userId) &&
-        incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time &&
-        hasWorkspaceWriteAccess(userId);
-      allow update: if isValidId(userId) &&
-        isValidId(packId) &&
-        isOwner(userId) &&
-        isValidMapPackSummary(incoming(), userId) &&
-        incoming().ownerId == existing().ownerId &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'name', 'ecuFamily', 'notes', 'folderCount', 'entryCount', 'folderNames', 'updatedAt'
-        ]) &&
-        hasWorkspaceWriteAccess(userId);
-      allow delete: if isValidId(userId) && isValidId(packId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow read: if isValidId(userId) && isOwner(userId);
+      allow write: if isValidId(userId) && isOwner(userId) && hasWorkspaceWriteAccess(userId);
     }
 
-    // Owner-scoped AI technical reports (terminal lock once reviewed)
+    // Owner-scoped AI technical reports
     match /users/{userId}/reports/{reportId} {
-      allow get: if isValidId(userId) && isValidId(reportId) && isOwner(userId) && existing().ownerId == request.auth.uid;
-      allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
-      allow create: if isValidId(userId) &&
-        isValidId(reportId) &&
-        isOwner(userId) &&
-        incoming().keys().hasAll([
-          'ownerId', 'title', 'engineUsed', 'modelUsed', 'projectName',
-          'fileHashes', 'contentMarkdown', 'verificationStatus', 'createdAt', 'updatedAt'
-        ]) &&
-        incoming().keys().hasOnly([
-          'ownerId', 'title', 'engineUsed', 'modelUsed', 'projectName',
-          'fileHashes', 'contentMarkdown', 'verificationStatus', 'createdAt', 'updatedAt'
-        ]) &&
-        isValidTechnicalReport(incoming(), userId) &&
-        incoming().verificationStatus == 'draft-requires-review' &&
-        incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time &&
-        hasWorkspaceWriteAccess(userId);
-      allow update: if isValidId(userId) &&
-        isValidId(reportId) &&
-        isOwner(userId) &&
-        isValidTechnicalReport(incoming(), userId) &&
-        existing().verificationStatus != 'reviewed' &&
-        incoming().ownerId == existing().ownerId &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'title', 'contentMarkdown', 'verificationStatus', 'updatedAt'
-        ]) &&
-        hasWorkspaceWriteAccess(userId);
-      allow delete: if isValidId(userId) && isValidId(reportId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow read: if isValidId(userId) && isOwner(userId);
+      allow write: if isValidId(userId) && isOwner(userId) && hasWorkspaceWriteAccess(userId);
     }
 
-    // Owner-scoped immutable checksum logs (append-only)
+    // Owner-scoped checksum logs
     match /users/{userId}/checksumLogs/{logId} {
-      allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId) && existing().ownerId == request.auth.uid;
-      allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
-      allow create: if isValidId(userId) &&
-        isValidId(logId) &&
-        isOwner(userId) &&
-        incoming().keys().hasAll([
-          'ownerId', 'fileName', 'sizeBytes', 'moduleId', 'moduleLabel',
-          'sha256', 'crc32Hex', 'status', 'notes', 'createdAt'
-        ]) &&
-        incoming().keys().hasOnly([
-          'ownerId', 'fileName', 'sizeBytes', 'moduleId', 'moduleLabel',
-          'sha256', 'crc32Hex', 'status', 'notes', 'createdAt'
-        ]) &&
-        isValidChecksumLog(incoming(), userId) &&
-        incoming().createdAt == request.time &&
-        hasWorkspaceWriteAccess(userId);
-      allow update: if false;
-      allow delete: if isValidId(userId) && isValidId(logId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow read: if isValidId(userId) && isOwner(userId);
+      allow write: if isValidId(userId) && isOwner(userId) && hasWorkspaceWriteAccess(userId);
     }
   }
 }

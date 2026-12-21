@@ -126,6 +126,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   ollamaModel: 'llama3.1:8b',
   allowOfflineFallback: true,
   voiceAutoSpeak: true,
+  handsFreeVoiceEnabled: true,
   geminiVoiceName: 'Kore',
   updatedAt: new Date().toISOString(),
 };

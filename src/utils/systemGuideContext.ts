@@ -1,8 +1,12 @@
 import type {
   AppSettings,
   BinaryFileRecord,
+  CalibrationMapDefinition,
+  ChecksumLogEntry,
   MapPackRecord,
   NavSection,
+  RegistrationRecord,
+  TechnicalReport,
   VehicleEcuRecord,
 } from '../types/ecu';
 import type { BackendHealthStatus, OllamaStatus } from '../services/aiService';
@@ -130,11 +134,11 @@ export const RAMTI_MODULE_GUIDE_CATALOG: readonly ModuleGuideEntry[] = [
     id: 'settings',
     title: 'Settings',
     category: 'System & Access',
-    summary: 'Configure Gemini pre-model cascade order, Ollama local endpoint & model, Voice Guide audio preferences, trademark logo, JSON backups, and PWA install.',
+    summary: 'Configure Gemini pre-model cascade order, Ollama local endpoint & model, Hands-free Voice Guide preferences, trademark logo, JSON backups, and PWA install.',
     keyConfigSteps: [
       'Set Routing Mode (Auto / Gemini Only / Ollama Only) and Preferred Starting Gemini Model.',
       'Enable Gemini Pre-Model Auto-Cascade (helium -> hydrogen -> flash-lite -> Ollama).',
-      'Configure Local Ollama Endpoint (http://127.0.0.1:11434) and run Check Connectivity.',
+      'Toggle Hands-Free Voice Listening and configure Local Ollama Endpoint (http://127.0.0.1:11434).',
     ],
   },
   {
@@ -169,6 +173,12 @@ export interface SystemGuideSnapshotParams {
   cascadeChain: readonly string[];
   files?: BinaryFileRecord[];
   mapPacks?: MapPackRecord[];
+  allEcus?: VehicleEcuRecord[];
+  allMaps?: CalibrationMapDefinition[];
+  allChecksumLogs?: ChecksumLogEntry[];
+  allReports?: TechnicalReport[];
+  userRegistration?: RegistrationRecord | null;
+  cloudSyncStatus?: { cloudCounts?: Record<string, number>; lastSyncTime?: string } | null;
 }
 
 export function buildSystemGuideContextSnapshot(params: SystemGuideSnapshotParams): string {
@@ -195,9 +205,71 @@ export function buildSystemGuideContextSnapshot(params: SystemGuideSnapshotParam
           .join('; ')
       : `${params.filesCount} total (${params.originalFilesCount} original, ${params.comparisonFilesCount} comparison)`;
 
+  // Comprehensive Database Knowledge
+  const dbLines: string[] = ['LIVE DATABASE INVENTORY (100% VISIBILITY):'];
+
+  if (params.allEcus && params.allEcus.length > 0) {
+    dbLines.push(`- Total ECU Records in Database: ${params.allEcus.length}`);
+    const ecuSummaryList = params.allEcus.map(
+      (e) => `  * [${e.ecuManufacturer}] ${e.ecuFamily} | ${e.brand} ${e.model} | Engine: ${e.engineCode} (${e.displacement}, ${e.fuelType}) | Protocol: ${e.protocol} | Status: ${e.verificationStatus}`
+    );
+    dbLines.push(...ecuSummaryList);
+  }
+
+  if (params.files && params.files.length > 0) {
+    dbLines.push(`- Uploaded Binary Files in Local IndexedDB: ${params.files.length}`);
+    const fileSummaryList = params.files.map(
+      (f) => `  * File: ${f.fileName} (Role: ${f.role}, Category: ${f.category}, Size: ${f.sizeBytes} bytes, SHA-256: ${f.sha256.slice(0, 16)}..., Signatures: ${f.detectedSignatures?.length ? f.detectedSignatures.join(', ') : 'none'})`
+    );
+    dbLines.push(...fileSummaryList);
+  }
+
+  if (params.mapPacks && params.mapPacks.length > 0) {
+    dbLines.push(`- Map Packs in Database: ${params.mapPacks.length}`);
+    const packSummaryList = params.mapPacks.map(
+      (p) => {
+        const totalEntries = p.folders?.reduce((acc, f) => acc + (f.entries?.length || 0), 0) || 0;
+        return `  * Pack: "${p.name}" (ECU: ${p.ecuFamily}, Entries: ${totalEntries}, Folders: ${p.folders?.length || 0}, Source: ${p.sourceKind})`;
+      }
+    );
+    dbLines.push(...packSummaryList);
+  }
+
+  if (params.allMaps && params.allMaps.length > 0) {
+    dbLines.push(`- Calibration Maps in Database: ${params.allMaps.length}`);
+    const mapSummaryList = params.allMaps.slice(0, 10).map(
+      (m) => `  * Map: "${m.name}" [${m.fuelType}, Category: ${m.category}, Dimensions: ${m.originalValues?.length || 0}x${m.originalValues?.[0]?.length || 0}, Status: ${m.definitionStatus}]`
+    );
+    dbLines.push(...mapSummaryList);
+  }
+
+  if (params.allChecksumLogs && params.allChecksumLogs.length > 0) {
+    dbLines.push(`- Checksum Audit Logs: ${params.allChecksumLogs.length}`);
+    const checkSummaryList = params.allChecksumLogs.slice(0, 5).map(
+      (c) => `  * [${new Date(c.timestamp).toLocaleTimeString()}] ${c.moduleLabel} on ${c.fileName} -> ${c.status}`
+    );
+    dbLines.push(...checkSummaryList);
+  }
+
+  if (params.allReports && params.allReports.length > 0) {
+    dbLines.push(`- Saved Engineering Reports: ${params.allReports.length}`);
+    const reportList = params.allReports.slice(0, 5).map(
+      (r) => `  * Report: "${r.title}" (Created: ${new Date(r.createdAt).toLocaleDateString()}, Engine: ${r.engineUsed}, Status: ${r.verificationStatus})`
+    );
+    dbLines.push(...reportList);
+  }
+
+  if (params.userRegistration) {
+    dbLines.push(`- Active User Session: ${params.userRegistration.displayName || 'Engineer'} (Status: ${params.userRegistration.status}, Email: ${params.userRegistration.email || 'N/A'}, PIN: ${params.userRegistration.pinLast4 ? 'Verified 8-Digit' : 'None'})`);
+  }
+
+  if (params.cloudSyncStatus?.cloudCounts) {
+    dbLines.push(`- Firestore Cloud Sync Record Counts: ${JSON.stringify(params.cloudSyncStatus.cloudCounts)}`);
+  }
+
   return [
-    'ROLE: You are the RAMTi System Configuration & ECU Engineering Voice Guide.',
-    'You have complete operational awareness of every module, setting, AI cascade rule, local Ollama setup workflow, and automotive safety gate in this RAMTi platform.',
+    'ROLE: You are the RAMTi Hands-Free Voice Copilot & ECU Remapping Engineering Guide.',
+    'You have complete 100% operational awareness of every module, setting, binary file, calibration map, ECU record, and database entry in this RAMTi platform.',
     '',
     'LIVE WORKSTATION STATE:',
     `- Current Active Screen: ${params.activeSection} (${MODULE_TITLE_MAP.get(params.activeSection) || params.activeSection})`,
@@ -205,6 +277,7 @@ export function buildSystemGuideContextSnapshot(params: SystemGuideSnapshotParam
     `- Active Vehicle / ECU: ${ecuLine}`,
     `- Binary Files Loaded: ${loadedFileSummary}`,
     `- Imported Map Packs: ${params.mapPacksCount} | Checksum Audits: ${params.checksumLogsCount} | Pending Cloud Sync: ${params.pendingSyncCount}`,
+    `- Hands-Free Listening: ${params.settings.handsFreeVoiceEnabled ? 'Enabled' : 'Disabled'}`,
     `- AI Routing Mode: ${params.settings.routingMode} | Allow Offline Ollama Fallback: ${params.settings.allowOfflineFallback ? 'Enabled' : 'Disabled'}`,
     `- Gemini Cascade Enabled: ${params.settings.enableGeminiCascade ? 'Yes' : 'No'} | Model Order: ${params.cascadeChain.join(' -> ')} -> Ollama Local (${params.settings.ollamaModel})`,
     `- Backend Gemini Key Configured: ${params.backendHealth?.geminiConfigured ? 'Yes' : 'No'}`,
@@ -213,10 +286,21 @@ export function buildSystemGuideContextSnapshot(params: SystemGuideSnapshotParam
     'PLATFORM MODULES & CONFIGURATION DIRECTORY:',
     moduleDirectory,
     '',
-    'RESPONSE GUIDELINES:',
-    '1. Keep answers crisp, structured, and easy to follow via voice or quick reading (numbered steps when guiding configuration).',
-    '2. Never invent unverified ECU specifications or calibration addresses; preserve safety gates (no generic OBD-II flashing).',
-    '3. Whenever advising the user to open or configure a specific RAMTi screen, include one or more navigation tags at the end of your reply in the exact format [[NAVIGATE:section_id]] (for example [[NAVIGATE:settings]], [[NAVIGATE:mappacks]], [[NAVIGATE:files]], [[NAVIGATE:hardware]]). Only use valid section IDs from the directory above.',
+    ...dbLines,
+    '',
+    'CRITICAL BEHAVIOR & COMMAND EXECUTION INSTRUCTIONS:',
+    '1. STRICT ANTI-OLLAMA-SPAM RULE: DO NOT proactively explain how to install, download, or configure Ollama unless the user explicitly asks about installing, setting up, or running Ollama locally. Never recite the Ollama installation steps unprompted.',
+    '2. HANDS-FREE COMMAND EXECUTION: You are an active hands-free copilot. Whenever the user instructs or asks you to open a screen, change a tab, choose an ECU, trigger cloud sync, or export a backup, grant and execute the command by appending the corresponding command tag at the very end of your response:',
+    '   - [[COMMAND:navigate:settings]] (or any section: dashboard, vehicles, ecu-id, files, mappacks, calibration, performance, assistant, knowledge, hardware, history, admin)',
+    '   - [[COMMAND:select_tab:2d]] (or 3d, hex-diff, table)',
+    '   - [[COMMAND:select_ecu:<ecu_family_or_id>]] (e.g. [[COMMAND:select_ecu:MD1CP004]])',
+    '   - [[COMMAND:sync_cloud]] (sync workspace to Firestore)',
+    '   - [[COMMAND:export_backup]] (download JSON backup)',
+    '   - For destructive actions requiring confirmation, also emit:',
+    '     [[COMMAND:clear_chat]] or [[COMMAND:delete_file:<fileId>]] or [[COMMAND:delete_mappack:<packId>]] or [[COMMAND:logout]]',
+    '   Safe commands execute immediately; destructive actions prompt the user for confirmation.',
+    '3. Keep spoken replies natural, crisp, structured, and helpful. Avoid walls of repetitive text.',
+    '4. Never invent unverified ECU specifications or calibration addresses; preserve safety gates (no generic OBD-II flashing).',
   ].join('\n');
 }
 
@@ -235,6 +319,20 @@ export function extractGuideNavigationActions(rawText: string): {
   const actions: GuideNavigationAction[] = [];
 
   const cleanText = rawText
+    .replace(/\[\[COMMAND:navigate:([a-z0-9-]+)\]\]/gi, (_match, rawId: string) => {
+      const normalized = rawId.toLowerCase().trim();
+      if (VALID_NAV_SECTIONS.has(normalized)) {
+        const section = normalized as NavSection;
+        if (!seen.has(section)) {
+          seen.add(section);
+          actions.push({
+            section,
+            label: `Open ${MODULE_TITLE_MAP.get(section) || section}`,
+          });
+        }
+      }
+      return '';
+    })
     .replace(/\[\[NAVIGATE:([a-z0-9-]+)\]\]/gi, (_match, rawId: string) => {
       const normalized = rawId.toLowerCase().trim();
       if (VALID_NAV_SECTIONS.has(normalized)) {
@@ -249,6 +347,8 @@ export function extractGuideNavigationActions(rawText: string): {
       }
       return '';
     })
+    .replace(/\[\[COMMAND:[a-z0-9_:-]+\]\]/gi, '')
+    .replace(/[ \t]{2,}/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 
@@ -257,6 +357,7 @@ export function extractGuideNavigationActions(rawText: string): {
 
 export function stripMarkdownForSpeech(text: string): string {
   return text
+    .replace(/\[\[COMMAND:[a-z0-9_:-]+\]\]/gi, '')
     .replace(/\[\[NAVIGATE:[a-z0-9-]+\]\]/gi, '')
     .replace(/```[\s\S]*?```/g, 'Code command shown on screen. ')
     .replace(/`([^`]+)`/g, '$1')

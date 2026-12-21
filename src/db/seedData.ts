@@ -171,6 +171,26 @@ export const SEED_ECU_RECORDS: VehicleEcuRecord[] = [
     documentVersion: 'Ref-2024.3',
     notes: 'Modern security gateway & bootloader lock applies on post-2020 build dates. Hardware unlock verification mandatory.',
   },
+  {
+    id: 'ecu-vag-md1cp004',
+    manufacturer: 'Volkswagen Group / BMW',
+    brand: 'Audi / BMW',
+    model: 'A6 / 530d 3.0 TDI',
+    productionYear: '2018–2024',
+    engineCode: 'DCPC / B57',
+    displacement: '3.0L V6 / I6 Diesel',
+    fuelType: 'diesel',
+    ecuManufacturer: 'Bosch',
+    ecuFamily: 'MD1CP004 (AURIX TC298)',
+    hardwareNumber: '059 907 309 (ref family)',
+    softwareVersion: 'Requires verified read',
+    protocol: 'CAN-FD / UDS / Bench GPT',
+    flashSizeBytes: 4194304,
+    verificationStatus: 'verified',
+    sourceReference: 'Bosch MD1/MG1 Next-Generation Control Unit Overview',
+    documentVersion: 'Ref-2024.4',
+    notes: 'Bosch MD1 common-rail diesel platform with Aurix TC298 MCU. Bench protocol and verified checksum computation required.',
+  },
 ];
 
 /**

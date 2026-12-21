@@ -41,6 +41,7 @@ import {
   clearMessages,
   deleteBinaryFile,
   deleteMapPack,
+  exportLocalBackupJson,
   listAuditLogs,
   listBinaryFiles,
   listCalibrationMaps,
@@ -451,6 +452,53 @@ export default function App() {
     await saveSettings(next);
   };
 
+  const [workbenchTab, setWorkbenchTab] = useState<'table' | 'surface' | 'hexdiff'>('table');
+
+  const handleSelectTab = useCallback((tab: string) => {
+    const lower = tab.toLowerCase();
+    if (lower.includes('3d') || lower.includes('surface')) {
+      setWorkbenchTab('surface');
+      setActiveSection('mappacks');
+    } else if (lower.includes('hex')) {
+      setWorkbenchTab('hexdiff');
+      setActiveSection('mappacks');
+    } else if (lower.includes('table') || lower.includes('2d')) {
+      setWorkbenchTab('table');
+      setActiveSection('mappacks');
+    }
+  }, []);
+
+  const handleSelectEcuById = useCallback(
+    (ecuId: string) => {
+      const found = ecuRecords.find(
+        (e) =>
+          e.id === ecuId ||
+          e.ecuFamily.toLowerCase().includes(ecuId.toLowerCase()) ||
+          ecuId.toLowerCase().includes(e.ecuFamily.toLowerCase())
+      );
+      if (found) {
+        setActiveEcu(found);
+      }
+    },
+    [ecuRecords]
+  );
+
+  const handleExportBackup = useCallback(async () => {
+    try {
+      const json = await exportLocalBackupJson();
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `RAMTi_Local_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      await handleLogAction('Database Backup Exported', 'Local IndexedDB backup exported to JSON', 'settings');
+    } catch (err) {
+      console.error('Failed to export backup', err);
+    }
+  }, [handleLogAction]);
+
   const handleLogout = async () => {
     setAccountMenuOpen(false);
     setMobileMenuOpen(false);
@@ -614,6 +662,10 @@ export default function App() {
         </button>
       )}
 
+      <div className="w-full">
+        <PWAInstallButton />
+      </div>
+
       <button
         type="button"
         onClick={() => void handleLogout()}
@@ -697,6 +749,11 @@ export default function App() {
                 {registration?.pinLast4 ? `PIN •••• ${registration.pinLast4}` : 'Register 8-Digit PIN'}
               </button>
             )}
+
+            <div className="w-full">
+              <PWAInstallButton />
+            </div>
+
             <button
               type="button"
               onClick={() => void handleLogout()}
@@ -913,6 +970,8 @@ export default function App() {
                   settings={settings}
                   isOnline={isOnline}
                   geminiConfigured={Boolean(backendHealth?.geminiConfigured)}
+                  centerTab={workbenchTab}
+                  onCenterTabChange={setWorkbenchTab}
                 />
               )}
               {activeSection === 'calibration' && (
@@ -1005,7 +1064,21 @@ export default function App() {
           ollamaStatus={ollamaStatus}
           isOnline={isOnline}
           isSuperAdmin={isSuperAdmin}
+          allEcus={ecuRecords}
+          allMaps={maps}
+          allReports={reports}
+          allAuditLogs={auditLogs}
+          userRegistration={registration}
+          cloudCounts={cloudCounts || undefined}
           onNavigate={navigate}
+          onSelectTab={handleSelectTab}
+          onSelectEcu={handleSelectEcuById}
+          onDeleteFile={handleDeleteFile}
+          onDeleteMapPack={handleDeleteMapPack}
+          onClearChat={handleClearMessages}
+          onSyncToCloud={handleSyncToCloud}
+          onExportBackup={handleExportBackup}
+          onLogout={signOutUser}
           onUpdateSettings={handleUpdateSettings}
           onRefreshAIStatus={() => refreshAIStatus(settings.ollamaEndpoint, true)}
           onLogAction={(action, detail, engine) =>
