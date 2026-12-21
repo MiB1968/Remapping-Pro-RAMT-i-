@@ -162,33 +162,38 @@ export const CalibrationSurface3D: React.FC<CalibrationSurface3DProps> = ({
     let activeSurfaceMesh: THREE.Mesh | null = null;
     let activeWireMesh: THREE.LineSegments | null = null;
 
-    let frameId = 0;
+    let rafId = 0;
+    let timeoutId = 0;
     let renderBusy = false;
     let renderDirty = false;
     let disposed = false;
 
     const afterDraw = (cb: () => void) => {
-      const gl = renderer.getContext() as WebGL2RenderingContext;
+      const gl = renderer.getContext() as WebGL2RenderingContext | null;
+      if (!gl || gl.isContextLost()) {
+        timeoutId = window.setTimeout(cb, 80);
+        return;
+      }
       const sync = gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       gl.flush();
       if (!sync) {
-        frameId = window.setTimeout(cb, 80);
+        timeoutId = window.setTimeout(cb, 80);
         return;
       }
       const poll = () => {
-        if (disposed) {
+        if (disposed || gl.isContextLost()) {
           gl.deleteSync(sync);
           return;
         }
         const state = gl.getSyncParameter(sync, gl.SYNC_STATUS);
         if (state === gl.UNSIGNALED) {
-          frameId = window.setTimeout(poll, 5);
+          timeoutId = window.setTimeout(poll, 5);
         } else {
           gl.deleteSync(sync);
-          frameId = window.setTimeout(cb, 80);
+          timeoutId = window.setTimeout(cb, 80);
         }
       };
-      frameId = window.setTimeout(poll, 5);
+      timeoutId = window.setTimeout(poll, 5);
     };
 
     const requestRender = () => {
@@ -198,11 +203,13 @@ export const CalibrationSurface3D: React.FC<CalibrationSurface3DProps> = ({
         return;
       }
       renderBusy = true;
-      frameId = requestAnimationFrame(() => {
+      rafId = requestAnimationFrame(() => {
         if (disposed) return;
         renderDirty = false;
-        controls.update();
-        renderer.render(scene, camera);
+        if (!renderer.getContext()?.isContextLost()) {
+          controls.update();
+          renderer.render(scene, camera);
+        }
         const done = () => {
           renderBusy = false;
           if (renderDirty && !disposed) requestRender();
@@ -323,10 +330,17 @@ export const CalibrationSurface3D: React.FC<CalibrationSurface3DProps> = ({
 
     return () => {
       disposed = true;
-      cancelAnimationFrame(frameId);
-      clearTimeout(frameId);
+      cancelAnimationFrame(rafId);
+      clearTimeout(timeoutId);
       window.removeEventListener('resize', onResize);
+      controls.removeEventListener('change', requestRender);
       controls.dispose();
+      plinth.geometry.dispose();
+      (plinth.material as THREE.Material).dispose();
+      trimRing.geometry.dispose();
+      (trimRing.material as THREE.Material).dispose();
+      grid.dispose();
+      scene.environment?.dispose();
       if (activeSurfaceMesh) {
         activeSurfaceMesh.geometry.dispose();
         (activeSurfaceMesh.material as THREE.Material).dispose();

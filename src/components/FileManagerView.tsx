@@ -33,6 +33,7 @@ export const FileManagerView: React.FC<FileManagerViewProps> = ({
   const [compareFileId, setCompareFileId] = useState<string>(files[1]?.id || '');
   const [hexOffset, setHexOffset] = useState<number>(0);
   const [busy, setBusy] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const activeFile = files.find((f) => f.id === activeFileId) || files[0] || null;
   const compareFile = files.find((f) => f.id === compareFileId) || null;
@@ -40,6 +41,7 @@ export const FileManagerView: React.FC<FileManagerViewProps> = ({
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setUploadError(null);
     setBusy(true);
     try {
       const buffer = await file.arrayBuffer();
@@ -71,6 +73,8 @@ export const FileManagerView: React.FC<FileManagerViewProps> = ({
         `${file.name} (${formatBytes(buffer.byteLength)}) · role=${selectedRole}`,
         sha256
       );
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : `Failed to import binary file "${file.name}".`);
     } finally {
       setBusy(false);
       e.target.value = '';
@@ -78,6 +82,7 @@ export const FileManagerView: React.FC<FileManagerViewProps> = ({
   };
 
   const handleLoadSandboxPair = async () => {
+    setUploadError(null);
     setBusy(true);
     try {
       const origBuf = buildSyntheticSandboxBinary('original');
@@ -127,6 +132,8 @@ export const FileManagerView: React.FC<FileManagerViewProps> = ({
       setCompareFileId(compRecord.id);
       setHexOffset(0x0020);
       onLogAction('Loaded Synthetic Sandbox Pair', 'Added ORIG and COMP 64 KB test binaries for inspection.', origHash);
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Unable to generate synthetic sandbox binaries.');
     } finally {
       setBusy(false);
     }
@@ -225,6 +232,12 @@ export const FileManagerView: React.FC<FileManagerViewProps> = ({
         </p>
       </div>
 
+      {uploadError && (
+        <div role="alert" className="rounded-[2px] border border-[#C83333]/50 bg-[#1B1113] px-4 py-2.5 text-xs text-red-200">
+          {uploadError}
+        </div>
+      )}
+
       {files.length === 0 ? (
         <div className="instrument-panel flex flex-col items-center justify-center py-16 px-6 text-center">
           <FileCode2 className="w-9 h-9 text-[#647185]" aria-hidden="true" />
@@ -269,7 +282,11 @@ export const FileManagerView: React.FC<FileManagerViewProps> = ({
                       </button>
                       <button
                         type="button"
-                        onClick={() => onDeleteFile(file.id)}
+                        onClick={async () => {
+                          if (compareFileId === file.id) setCompareFileId('');
+                          if (activeFileId === file.id) setActiveFileId('');
+                          await onDeleteFile(file.id);
+                        }}
                         aria-label={`Delete ${file.fileName}`}
                         className="text-[#647185] hover:text-red-400 p-1 shrink-0"
                       >

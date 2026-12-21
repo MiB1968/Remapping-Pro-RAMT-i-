@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Upload,
+  X,
 } from 'lucide-react';
 import type { BinaryFileRecord, ChecksumLogEntry } from '../types/ecu';
 import {
@@ -39,6 +40,7 @@ interface ChecksumValidationColumnProps {
   onCollapse?: () => void;
   collapsed?: boolean;
   onExpand?: () => void;
+  onTabletClose?: () => void;
 }
 
 interface QuickBinaryTarget {
@@ -72,6 +74,7 @@ export function ChecksumValidationColumn({
   onCollapse,
   collapsed = false,
   onExpand,
+  onTabletClose,
 }: ChecksumValidationColumnProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const filesWithData = useMemo(
@@ -323,17 +326,30 @@ export function ChecksumValidationColumn({
             </p>
           </div>
         </div>
-        {onCollapse && (
-          <button
-            type="button"
-            onClick={onCollapse}
-            title="Collapse Checksum panel"
-            aria-label="Collapse Checksum panel"
-            className="hidden xl:inline-flex instrument-btn-secondary p-1 text-[#98A4B8] hover:text-white shrink-0"
-          >
-            <PanelRightClose className="w-3.5 h-3.5" />
-          </button>
-        )}
+        <div className="flex items-center gap-1 shrink-0">
+          {onCollapse && (
+            <button
+              type="button"
+              onClick={onCollapse}
+              title="Collapse Checksum panel"
+              aria-label="Collapse Checksum panel"
+              className="hidden xl:inline-flex instrument-btn-secondary p-1 text-[#98A4B8] hover:text-white shrink-0"
+            >
+              <PanelRightClose className="w-3.5 h-3.5" />
+            </button>
+          )}
+          {onTabletClose && (
+            <button
+              type="button"
+              onClick={onTabletClose}
+              title="Close Checksum Status"
+              aria-label="Close Checksum Status"
+              className="xl:hidden instrument-btn-secondary p-1 text-[#98A4B8] hover:text-white shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Independent Scroll Container */}

@@ -20,7 +20,7 @@ export const CalibrationWorkbenchView: React.FC<CalibrationWorkbenchViewProps> =
   const filteredMaps = useMemo(() => maps.filter((m) => m.fuelType === fuelProfile), [maps, fuelProfile]);
   const [selectedMapId, setSelectedMapId] = useState<string>(filteredMaps[0]?.id || maps[0]?.id || '');
   const activeMap =
-    filteredMaps.find((m) => m.id === selectedMapId) || filteredMaps[0] || maps[0];
+    filteredMaps.find((m) => m.id === selectedMapId) || filteredMaps[0] || maps[0] || null;
 
   const [surfaceMode, setSurfaceMode] = useState<'original' | 'comparison' | 'delta'>('comparison');
   const [viewMode, setViewMode] = useState<'both' | '3d' | '2d'>('both');
@@ -40,7 +40,21 @@ export const CalibrationWorkbenchView: React.FC<CalibrationWorkbenchViewProps> =
     };
   } | null>(null);
 
-  const stats = useMemo(() => computeMapStatistics(activeMap), [activeMap]);
+  const stats = useMemo(
+    () => (activeMap ? computeMapStatistics(activeMap) : null),
+    [activeMap]
+  );
+
+  if (!activeMap || !stats) {
+    return (
+      <div className="instrument-panel flex flex-col items-center justify-center py-16 px-6 text-center">
+        <p className="text-base font-semibold text-[#E8EDF4]">No Calibration Maps Loaded</p>
+        <p className="mt-1.5 max-w-md text-xs text-[#98A4B8]">
+          Import or seed a calibration dataset in IndexedDB to inspect 2D matrices and 3D WebGL surfaces.
+        </p>
+      </div>
+    );
+  }
 
   const handleInterpretWithGemini = async () => {
     setAiLoading(true);

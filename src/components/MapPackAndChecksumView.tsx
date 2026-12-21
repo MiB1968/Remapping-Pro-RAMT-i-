@@ -126,6 +126,7 @@ export function MapPackAndChecksumView({
 }: MapPackAndChecksumViewProps) {
   const importInputRef = useRef<HTMLInputElement | null>(null);
   const workspaceGridRef = useRef<HTMLDivElement | null>(null);
+  const exportMenuRef = useRef<HTMLDivElement | null>(null);
 
   // Active ECU family & pack
   const [selectedFamily, setSelectedFamily] = useState<string>('MD1CP004');
@@ -282,6 +283,24 @@ export function MapPackAndChecksumView({
       // Ignore storage quota errors
     }
   }, [colWidths]);
+
+  useEffect(() => {
+    if (!exportMenuOpen) return;
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setExportMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [exportMenuOpen]);
 
   // Drag-resize handler for Left & Right splitter handles on desktop
   useEffect(() => {
@@ -580,7 +599,7 @@ export function MapPackAndChecksumView({
   };
 
   // LEFT COLUMN: ECU Family Explorer
-  const renderExplorerBody = (allowDesktopCollapseButton: boolean) => (
+  const renderExplorerBody = (allowDesktopCollapseButton: boolean, onTabletClose?: () => void) => (
     <aside
       aria-label="ECU Family Explorer"
       className="glass-instrument-panel flex flex-col h-full overflow-hidden"
@@ -622,6 +641,17 @@ export function MapPackAndChecksumView({
               className="hidden xl:inline-flex instrument-btn-secondary p-1 text-[#98A4B8] hover:text-white"
             >
               <PanelLeftClose className="w-3.5 h-3.5" />
+            </button>
+          )}
+          {onTabletClose && (
+            <button
+              type="button"
+              onClick={onTabletClose}
+              title="Close ECU Explorer"
+              aria-label="Close ECU Explorer"
+              className="xl:hidden instrument-btn-secondary p-1 text-[#98A4B8] hover:text-white"
+            >
+              <X className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
@@ -1056,7 +1086,9 @@ export function MapPackAndChecksumView({
       {/* Desktop 3-Column Workspace (22% | 56% | 22% resizable & collapsible) + Mobile Switcher */}
       <div
         ref={workspaceGridRef}
-        className="flex flex-col xl:flex-row xl:h-[calc(100vh-165px)] xl:min-h-[650px] gap-3 xl:gap-0 items-stretch select-none xl:select-auto"
+        className={`flex flex-col xl:flex-row xl:h-[calc(100vh-165px)] xl:min-h-[650px] gap-3 xl:gap-0 items-stretch ${
+          draggingSide ? 'select-none' : 'select-auto'
+        }`}
       >
         {/* LEFT COLUMN: ECU FAMILY EXPLORER */}
         <div
@@ -1229,9 +1261,10 @@ export function MapPackAndChecksumView({
                   Import Pack
                 </button>
 
-                <div className="relative">
+                <div className="relative" ref={exportMenuRef}>
                   <button
                     type="button"
+                    aria-expanded={exportMenuOpen}
                     onClick={() => setExportMenuOpen((v) => !v)}
                     className="instrument-btn-secondary inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-[#E8EDF4]"
                   >
@@ -1828,7 +1861,9 @@ export function MapPackAndChecksumView({
         hideHeader={true}
         title="ECU Map Explorer"
       >
-        <div className="-mx-5 -my-5 h-[calc(100%+40px)]">{renderExplorerBody(false)}</div>
+        <div className="-mx-5 -my-5 h-[calc(100%+40px)]">
+          {renderExplorerBody(false, () => setTabletLeftDrawerOpen(false))}
+        </div>
       </InstrumentDrawer>
 
       {/* Tablet (<xl) Right Checksum Slide-Over Drawer */}
@@ -1846,6 +1881,7 @@ export function MapPackAndChecksumView({
             checksumLogs={checksumLogs}
             onRecordChecksumLog={onRecordChecksumLog}
             onLogAudit={onLogAudit}
+            onTabletClose={() => setTabletRightDrawerOpen(false)}
           />
         </div>
       </InstrumentDrawer>

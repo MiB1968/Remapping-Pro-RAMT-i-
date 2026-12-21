@@ -191,6 +191,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
   const handleDocUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setDocError(null);
     setDocFileName(file.name);
     if (!docTitle) setDocTitle(file.name.replace(/\.[^.]+$/, ''));
 
@@ -202,6 +203,9 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
         setDocBase64(undefined);
         setDocMime(undefined);
       };
+      reader.onerror = () => {
+        setDocError({ message: `Unable to read text document "${file.name}".` });
+      };
       reader.readAsText(file);
     } else {
       const reader = new FileReader();
@@ -210,6 +214,9 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
         const base64 = res.includes(',') ? res.split(',')[1] : res;
         setDocBase64(base64);
         setDocMime(file.type || 'application/pdf');
+      };
+      reader.onerror = () => {
+        setDocError({ message: `Unable to read binary document "${file.name}".` });
       };
       reader.readAsDataURL(file);
     }
@@ -473,12 +480,25 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
               />
             </div>
 
-            <div>
+            <div className="space-y-1.5">
               <label className="instrument-well inline-flex w-full cursor-pointer items-center justify-center gap-2 border border-dashed border-white/20 px-4 py-3 text-xs font-medium text-[#E8EDF4] hover:border-[#C83333]/60 transition-colors">
                 <FileUp className="w-4 h-4 text-[#C83333]" aria-hidden="true" />
                 {docFileName ? `Attached: ${docFileName}` : 'Upload PDF, Image, TXT, MD, or CSV'}
                 <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv" onChange={handleDocUpload} className="hidden" />
               </label>
+              {docFileName && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDocFileName('');
+                    setDocBase64(undefined);
+                    setDocMime(undefined);
+                  }}
+                  className="text-[11px] font-mono text-[#98A4B8] hover:text-white underline"
+                >
+                  Clear attachment
+                </button>
+              )}
             </div>
 
             <div>

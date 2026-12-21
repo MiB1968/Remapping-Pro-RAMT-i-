@@ -83,22 +83,25 @@ export function CalibrationHexDiffPanel({
   const [baseOffset, setBaseOffset] = useState<number>(0);
   const [jumpInput, setJumpInput] = useState<string>('0x000000');
   const [jumpError, setJumpError] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [onlyDiffRows, setOnlyDiffRows] = useState<boolean>(false);
   const [inspectedOffset, setInspectedOffset] = useState<number | null>(null);
   const [activeRegionIndex, setActiveRegionIndex] = useState<number>(0);
   const [mobileSideView, setMobileSideView] = useState<'both' | 'stock' | 'modified'>('both');
 
   useEffect(() => {
-    if (!selectedStockId && defaultStockId) {
+    const stockExists = filesWithData.some((f) => f.id === selectedStockId);
+    if ((!selectedStockId || !stockExists) && selectedStockId !== defaultStockId) {
       setSelectedStockId(defaultStockId);
     }
-  }, [defaultStockId, selectedStockId]);
+  }, [defaultStockId, selectedStockId, filesWithData]);
 
   useEffect(() => {
-    if (!selectedModId && defaultModId) {
+    const modExists = filesWithData.some((f) => f.id === selectedModId);
+    if ((!selectedModId || !modExists) && selectedModId !== defaultModId) {
       setSelectedModId(defaultModId);
     }
-  }, [defaultModId, selectedModId]);
+  }, [defaultModId, selectedModId, filesWithData]);
 
   const stockBuffer: HexTargetBuffer | null = useMemo(() => {
     if (uploadedStock) return uploadedStock;
@@ -167,25 +170,30 @@ export function CalibrationHexDiffPanel({
   }, [stockBuffer, modBuffer, inspectedOffset]);
 
   const handleUploadLocal = async (side: 'stock' | 'mod', file: File) => {
-    const buffer = await file.arrayBuffer();
-    const bytes = new Uint8Array(buffer);
-    const sha256 = await computeSha256Hex(buffer);
-    const payload: HexTargetBuffer = {
-      fileName: file.name,
-      sizeBytes: bytes.byteLength,
-      bytes,
-      sha256,
-      source: 'local-upload',
-    };
-    if (side === 'stock') {
-      setUploadedStock(payload);
-      onLogAudit('Loaded Stock BIN in Hex Diff', `${file.name} (${formatBytes(bytes.byteLength)})`, undefined, sha256);
-    } else {
-      setUploadedMod(payload);
-      onLogAudit('Loaded Modified BIN in Hex Diff', `${file.name} (${formatBytes(bytes.byteLength)})`, undefined, sha256);
+    setUploadError(null);
+    try {
+      const buffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      const sha256 = await computeSha256Hex(buffer);
+      const payload: HexTargetBuffer = {
+        fileName: file.name,
+        sizeBytes: bytes.byteLength,
+        bytes,
+        sha256,
+        source: 'local-upload',
+      };
+      if (side === 'stock') {
+        setUploadedStock(payload);
+        onLogAudit('Loaded Stock BIN in Hex Diff', `${file.name} (${formatBytes(bytes.byteLength)})`, undefined, sha256);
+      } else {
+        setUploadedMod(payload);
+        onLogAudit('Loaded Modified BIN in Hex Diff', `${file.name} (${formatBytes(bytes.byteLength)})`, undefined, sha256);
+      }
+      setActiveRegionIndex(0);
+      setJumpError(null);
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : `Unable to read "${file.name}".`);
     }
-    setActiveRegionIndex(0);
-    setJumpError(null);
   };
 
   const handleLoadSandboxPair = async () => {
@@ -260,6 +268,11 @@ export function CalibrationHexDiffPanel({
 
   return (
     <div className="space-y-3">
+      {uploadError && (
+        <div role="alert" className="rounded-[2px] border border-[#C83333]/50 bg-[#1B1113] px-3 py-2 text-xs text-red-200">
+          {uploadError}
+        </div>
+      )}
       {/* Dual Binary Pairing Bar */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
         {/* Original Stock File Card */}

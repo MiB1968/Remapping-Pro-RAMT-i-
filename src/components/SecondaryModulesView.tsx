@@ -322,6 +322,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 }) => {
   const { authReady, user, authError, signingIn, signInWithGoogle, signOutUser } = useFirebaseAuth();
   const [checking, setChecking] = useState(false);
+  const [logoError, setLogoError] = useState<string | null>(null);
 
   const handleRefresh = async () => {
     setChecking(true);
@@ -333,22 +334,36 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   const handleBackup = async () => {
-    const json = await exportLocalBackupJson();
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `RAMTi_Local_Backup_${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    setLogoError(null);
+    try {
+      const json = await exportLocalBackupJson();
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `RAMTi_Local_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setLogoError(err instanceof Error ? err.message : 'Unable to export local backup JSON.');
+    }
   };
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setLogoError(null);
+    if (file.size > 2 * 1024 * 1024) {
+      setLogoError('Trademark image must be 2 MB or smaller.');
+      e.target.value = '';
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       onUpdateSettings({ ...settings, customLogoDataUrl: String(reader.result || '') });
+    };
+    reader.onerror = () => {
+      setLogoError(`Unable to read image file "${file.name}".`);
     };
     reader.readAsDataURL(file);
     e.target.value = '';
@@ -499,6 +514,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </button>
               )}
             </div>
+            {logoError && (
+              <p role="alert" className="mt-2 text-xs text-red-300">
+                {logoError}
+              </p>
+            )}
           </div>
 
           <div className="border-t border-white/10 pt-4">
