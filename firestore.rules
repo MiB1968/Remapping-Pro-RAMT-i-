@@ -1,0 +1,391 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core identity and validation primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isSuperAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'rubenllego12@gmail.com';
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidSha256(val) {
+      return val is string && val.size() == 64 && val.matches('^[a-f0-9]{64}$');
+    }
+
+    function isValidPinLast4(val) {
+      return val is string && val.size() == 4 && val.matches('^[0-9]{4}$');
+    }
+
+    function isValidCrc32Hex(val) {
+      return val is string && val.size() == 10 && val.matches('^0x[0-9A-F]{8}$');
+    }
+
+    function isValidStringList(list, maxLen) {
+      return list is list &&
+        list.size() <= maxLen &&
+        (list.size() == 0 || (list[0] is string && list[0].size() <= 200));
+    }
+
+    // Check whether user holds Super Admin bypass, approved status, or an active 1-hour trial
+    function hasWorkspaceWriteAccess(userId) {
+      let regPath = /databases/$(database)/documents/registrations/$(userId);
+      return isSuperAdmin() || (
+        exists(regPath) && (
+          get(regPath).data.status == 'approved' ||
+          (
+            get(regPath).data.status in ['trial', 'pending'] &&
+            request.time.toMillis() < (
+              get(regPath).data.trialStartedAt.toMillis() + 3600000 + get(regPath).data.extraTrialMs
+            )
+          )
+        )
+      );
+    }
+
+    // Entity validation blueprints
+    function isValidUserProfile(data, userId) {
+      return data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        isBoundedString(data.email, 3, 254) &&
+        data.email == request.auth.token.email &&
+        isBoundedString(data.displayName, 1, 120) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRegistration(data, userId) {
+      return data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        isBoundedString(data.email, 3, 254) &&
+        isBoundedString(data.displayName, 1, 120) &&
+        isBoundedString(data.workshopName, 0, 120) &&
+        data.status in ['trial', 'pending', 'approved', 'rejected', 'revoked'] &&
+        (!('pinHash' in data) || isValidSha256(data.pinHash)) &&
+        (!('pinLast4' in data) || isValidPinLast4(data.pinLast4)) &&
+        (('pinHash' in data) == ('pinLast4' in data)) &&
+        data.trialStartedAt is timestamp &&
+        data.extraTrialMs is int && data.extraTrialMs >= 0 && data.extraTrialMs <= 604800000 &&
+        data.updatedAt is timestamp &&
+        (!('reviewedAt' in data) || data.reviewedAt is timestamp) &&
+        (!('reviewedBy' in data) || isBoundedString(data.reviewedBy, 3, 254)) &&
+        (!('reviewNote' in data) || isBoundedString(data.reviewNote, 0, 500));
+    }
+
+    function isValidEcuRecord(data, userId) {
+      return data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        isBoundedString(data.manufacturer, 1, 100) &&
+        isBoundedString(data.brand, 1, 100) &&
+        isBoundedString(data.model, 1, 120) &&
+        isBoundedString(data.productionYear, 1, 32) &&
+        isBoundedString(data.engineCode, 1, 80) &&
+        isBoundedString(data.displacement, 1, 64) &&
+        data.fuelType in ['gasoline', 'diesel'] &&
+        data.ecuManufacturer in ['Bosch', 'Denso', 'Delphi', 'Continental', 'Siemens / VDO', 'Other'] &&
+        isBoundedString(data.ecuFamily, 1, 120) &&
+        isBoundedString(data.hardwareNumber, 1, 120) &&
+        isBoundedString(data.softwareVersion, 1, 120) &&
+        isBoundedString(data.protocol, 1, 120) &&
+        data.verificationStatus in ['verified', 'partial', 'unverified'] &&
+        isBoundedString(data.sourceReference, 1, 240) &&
+        isBoundedString(data.documentVersion, 1, 64) &&
+        isBoundedString(data.notes, 0, 2000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMapPackSummary(data, userId) {
+      return data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        isBoundedString(data.name, 1, 160) &&
+        isBoundedString(data.ecuFamily, 1, 80) &&
+        data.sourceKind in ['imported-a2l', 'imported-json', 'imported-csv'] &&
+        isBoundedString(data.sourceFileName, 1, 200) &&
+        (!('sourceSha256' in data) || isValidSha256(data.sourceSha256)) &&
+        data.folderCount is int && data.folderCount >= 0 && data.folderCount <= 500 &&
+        data.entryCount is int && data.entryCount >= 0 && data.entryCount <= 50000 &&
+        isBoundedString(data.notes, 0, 2000) &&
+        isValidStringList(data.folderNames, 60) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTechnicalReport(data, userId) {
+      return data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        isBoundedString(data.title, 1, 200) &&
+        data.engineUsed in ['gemini', 'ollama'] &&
+        isBoundedString(data.modelUsed, 1, 100) &&
+        isBoundedString(data.projectName, 1, 160) &&
+        isValidStringList(data.fileHashes, 20) &&
+        isBoundedString(data.contentMarkdown, 1, 50000) &&
+        data.verificationStatus in ['draft-requires-review', 'reviewed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChecksumLog(data, userId) {
+      return data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        isBoundedString(data.fileName, 1, 200) &&
+        data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 268435456 &&
+        isBoundedString(data.moduleId, 1, 80) &&
+        isBoundedString(data.moduleLabel, 1, 120) &&
+        isValidSha256(data.sha256) &&
+        isValidCrc32Hex(data.crc32Hex) &&
+        data.status in ['verified', 'mismatch', 'modified-ready', 'requires-external-plugin'] &&
+        isBoundedString(data.notes, 0, 1000) &&
+        data.createdAt is timestamp;
+    }
+
+    // Registration, 1-hour server-timestamped free trial, and 8-digit PIN approval queue
+    match /registrations/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        incoming().keys().hasAll([
+          'ownerId', 'email', 'displayName', 'workshopName',
+          'status', 'trialStartedAt', 'extraTrialMs', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'ownerId', 'email', 'displayName', 'workshopName',
+          'status', 'pinHash', 'pinLast4', 'trialStartedAt', 'extraTrialMs', 'updatedAt'
+        ]) &&
+        isValidRegistration(incoming(), userId) &&
+        incoming().email == request.auth.token.email &&
+        incoming().trialStartedAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().extraTrialMs == 0 &&
+        (
+          (incoming().status == 'trial' && !('pinHash' in incoming())) ||
+          (incoming().status == 'pending' && 'pinHash' in incoming())
+        );
+      allow update: if isValidId(userId) &&
+        isVerifiedUser() &&
+        isValidRegistration(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().email == existing().email &&
+        incoming().trialStartedAt == existing().trialStartedAt &&
+        incoming().updatedAt == request.time &&
+        (
+          // Action: Super Admin review decision or +1h trial extension
+          (
+            isSuperAdmin() &&
+            incoming().reviewedBy == request.auth.token.email &&
+            incoming().reviewedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'extraTrialMs', 'reviewedAt', 'reviewedBy', 'reviewNote', 'updatedAt'
+            ])
+          ) ||
+          // Action: Owner submits or updates 8-digit PIN registration while trial/pending
+          (
+            isOwner(userId) &&
+            existing().status in ['trial', 'pending'] &&
+            incoming().status == 'pending' &&
+            'pinHash' in incoming() &&
+            incoming().extraTrialMs == existing().extraTrialMs &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'workshopName', 'pinHash', 'pinLast4', 'status', 'updatedAt'
+            ])
+          ) ||
+          // Action: Owner edits displayName / workshopName only
+          (
+            isOwner(userId) &&
+            existing().status in ['trial', 'pending', 'approved'] &&
+            incoming().status == existing().status &&
+            incoming().extraTrialMs == existing().extraTrialMs &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'workshopName', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(userId) && isSuperAdmin();
+    }
+
+    // Private PII profile (strict owner-only single document)
+    match /users/{userId}/private/profile {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        incoming().keys().hasAll(['ownerId', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['ownerId', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // Owner-scoped ECU records
+    match /users/{userId}/ecuRecords/{recordId} {
+      allow get: if isValidId(userId) && isValidId(recordId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(userId) &&
+        isValidId(recordId) &&
+        isOwner(userId) &&
+        incoming().keys().hasAll([
+          'ownerId', 'manufacturer', 'brand', 'model', 'productionYear',
+          'engineCode', 'displacement', 'fuelType', 'ecuManufacturer',
+          'ecuFamily', 'hardwareNumber', 'softwareVersion', 'protocol',
+          'verificationStatus', 'sourceReference', 'documentVersion',
+          'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'ownerId', 'manufacturer', 'brand', 'model', 'productionYear',
+          'engineCode', 'displacement', 'fuelType', 'ecuManufacturer',
+          'ecuFamily', 'hardwareNumber', 'softwareVersion', 'protocol',
+          'verificationStatus', 'sourceReference', 'documentVersion',
+          'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidEcuRecord(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        hasWorkspaceWriteAccess(userId);
+      allow update: if isValidId(userId) &&
+        isValidId(recordId) &&
+        isOwner(userId) &&
+        isValidEcuRecord(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'manufacturer', 'brand', 'model', 'productionYear',
+          'engineCode', 'displacement', 'fuelType', 'ecuManufacturer',
+          'ecuFamily', 'hardwareNumber', 'softwareVersion', 'protocol',
+          'verificationStatus', 'sourceReference', 'documentVersion',
+          'notes', 'updatedAt'
+        ]) &&
+        hasWorkspaceWriteAccess(userId);
+      allow delete: if isValidId(userId) && isValidId(recordId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Owner-scoped imported map pack metadata summaries
+    match /users/{userId}/mapPacks/{packId} {
+      allow get: if isValidId(userId) && isValidId(packId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(userId) &&
+        isValidId(packId) &&
+        isOwner(userId) &&
+        incoming().keys().hasAll([
+          'ownerId', 'name', 'ecuFamily', 'sourceKind', 'sourceFileName',
+          'folderCount', 'entryCount', 'notes', 'folderNames', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'ownerId', 'name', 'ecuFamily', 'sourceKind', 'sourceFileName', 'sourceSha256',
+          'folderCount', 'entryCount', 'notes', 'folderNames', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidMapPackSummary(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        hasWorkspaceWriteAccess(userId);
+      allow update: if isValidId(userId) &&
+        isValidId(packId) &&
+        isOwner(userId) &&
+        isValidMapPackSummary(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'ecuFamily', 'notes', 'folderCount', 'entryCount', 'folderNames', 'updatedAt'
+        ]) &&
+        hasWorkspaceWriteAccess(userId);
+      allow delete: if isValidId(userId) && isValidId(packId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Owner-scoped AI technical reports (terminal lock once reviewed)
+    match /users/{userId}/reports/{reportId} {
+      allow get: if isValidId(userId) && isValidId(reportId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(userId) &&
+        isValidId(reportId) &&
+        isOwner(userId) &&
+        incoming().keys().hasAll([
+          'ownerId', 'title', 'engineUsed', 'modelUsed', 'projectName',
+          'fileHashes', 'contentMarkdown', 'verificationStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'ownerId', 'title', 'engineUsed', 'modelUsed', 'projectName',
+          'fileHashes', 'contentMarkdown', 'verificationStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidTechnicalReport(incoming(), userId) &&
+        incoming().verificationStatus == 'draft-requires-review' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        hasWorkspaceWriteAccess(userId);
+      allow update: if isValidId(userId) &&
+        isValidId(reportId) &&
+        isOwner(userId) &&
+        isValidTechnicalReport(incoming(), userId) &&
+        existing().verificationStatus != 'reviewed' &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'contentMarkdown', 'verificationStatus', 'updatedAt'
+        ]) &&
+        hasWorkspaceWriteAccess(userId);
+      allow delete: if isValidId(userId) && isValidId(reportId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Owner-scoped immutable checksum logs (append-only)
+    match /users/{userId}/checksumLogs/{logId} {
+      allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(userId) &&
+        isValidId(logId) &&
+        isOwner(userId) &&
+        incoming().keys().hasAll([
+          'ownerId', 'fileName', 'sizeBytes', 'moduleId', 'moduleLabel',
+          'sha256', 'crc32Hex', 'status', 'notes', 'createdAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'ownerId', 'fileName', 'sizeBytes', 'moduleId', 'moduleLabel',
+          'sha256', 'crc32Hex', 'status', 'notes', 'createdAt'
+        ]) &&
+        isValidChecksumLog(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        hasWorkspaceWriteAccess(userId);
+      allow update: if false;
+      allow delete: if isValidId(userId) && isValidId(logId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}

@@ -1,0 +1,316 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated engineer profile stored strictly under the owner's private path.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Verified account email address."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Account display name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest profile update."
+        }
+      },
+      "required": ["ownerId", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "EcuRecord": {
+      "title": "EcuRecord",
+      "description": "Vehicle and ECU reference record synced to the owner's workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "manufacturer": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "brand": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "model": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "productionYear": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "engineCode": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "displacement": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "fuelType": { "type": "string", "enum": ["gasoline", "diesel"] },
+        "ecuManufacturer": {
+          "type": "string",
+          "enum": ["Bosch", "Denso", "Delphi", "Continental", "Siemens / VDO", "Other"]
+        },
+        "ecuFamily": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "hardwareNumber": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "softwareVersion": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "protocol": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "verificationStatus": { "type": "string", "enum": ["verified", "partial", "unverified"] },
+        "sourceReference": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "documentVersion": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "manufacturer",
+        "brand",
+        "model",
+        "productionYear",
+        "engineCode",
+        "displacement",
+        "fuelType",
+        "ecuManufacturer",
+        "ecuFamily",
+        "hardwareNumber",
+        "softwareVersion",
+        "protocol",
+        "verificationStatus",
+        "sourceReference",
+        "documentVersion",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MapPackSummary": {
+      "title": "MapPackSummary",
+      "description": "Metadata and bounded folder summary for an imported ECU map pack (A2L, JSON, CSV).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "ecuFamily": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "sourceKind": {
+          "type": "string",
+          "enum": ["imported-a2l", "imported-json", "imported-csv"]
+        },
+        "sourceFileName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "sourceSha256": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "folderCount": { "type": "integer" },
+        "entryCount": { "type": "integer" },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "folderNames": { "type": "array", "description": "Bounded preview list (max 60) of folder names." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "ecuFamily",
+        "sourceKind",
+        "sourceFileName",
+        "folderCount",
+        "entryCount",
+        "notes",
+        "folderNames",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TechnicalReport": {
+      "title": "TechnicalReport",
+      "description": "AI-assisted engineering analysis report saved for review.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "engineUsed": { "type": "string", "enum": ["gemini", "ollama"] },
+        "modelUsed": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "projectName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "fileHashes": { "type": "array", "description": "Bounded list (max 20) of SHA-256 digests." },
+        "contentMarkdown": { "type": "string", "minLength": 1, "maxLength": 50000 },
+        "verificationStatus": { "type": "string", "enum": ["draft-requires-review", "reviewed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "engineUsed",
+        "modelUsed",
+        "projectName",
+        "fileHashes",
+        "contentMarkdown",
+        "verificationStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChecksumLog": {
+      "title": "ChecksumLog",
+      "description": "Immutable integrity verification log entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "sizeBytes": { "type": "integer" },
+        "moduleId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "moduleLabel": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "sha256": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "crc32Hex": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^0x[0-9A-F]{8}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["verified", "mismatch", "modified-ready", "requires-external-plugin"]
+        },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "fileName",
+        "sizeBytes",
+        "moduleId",
+        "moduleLabel",
+        "sha256",
+        "crc32Hex",
+        "status",
+        "notes",
+        "createdAt"
+      ]
+    },
+    "Registration": {
+      "title": "Registration",
+      "description": "User 1-hour trial window, 8-digit PIN registration hash, and Super Admin approval status.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "workshopName": { "type": "string", "maxLength": 120 },
+        "status": {
+          "type": "string",
+          "enum": ["trial", "pending", "approved", "rejected", "revoked"]
+        },
+        "pinHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "UID-salted SHA-256 hash of the user's chosen 8-digit registration PIN."
+        },
+        "pinLast4": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$",
+          "description": "Last 4 digits of the user's 8-digit registration PIN for admin lookup."
+        },
+        "trialStartedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp when the 1-hour trial began on Google Sign-In."
+        },
+        "extraTrialMs": {
+          "type": "integer",
+          "description": "Optional additional trial milliseconds granted exclusively by Super Admin."
+        },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "reviewedAt": { "type": "string", "format": "date-time" },
+        "reviewedBy": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "reviewNote": { "type": "string", "maxLength": 500 }
+      },
+      "required": [
+        "ownerId",
+        "email",
+        "displayName",
+        "workshopName",
+        "status",
+        "trialStartedAt",
+        "extraTrialMs",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/profile": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private authenticated user profile document containing email PII."
+    },
+    "/users/{userId}/ecuRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/EcuRecord" },
+      "description": "Owner-scoped ECU reference records synced between IndexedDB and Firestore."
+    },
+    "/users/{userId}/mapPacks/{packId}": {
+      "schema": { "$ref": "#/entities/MapPackSummary" },
+      "description": "Owner-scoped imported map pack metadata summaries."
+    },
+    "/users/{userId}/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/TechnicalReport" },
+      "description": "Owner-scoped AI engineering analysis reports."
+    },
+    "/users/{userId}/checksumLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ChecksumLog" },
+      "description": "Owner-scoped immutable checksum verification audit entries."
+    },
+    "/registrations/{userId}": {
+      "schema": { "$ref": "#/entities/Registration" },
+      "description": "Access control, 1-hour server-timestamped free trial, and 8-digit PIN registration approval records."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "RAMTi ECU Remapping Platform",
+  "description": "Standalone automotive ECU engineering PWA for ECU identification, binary file analysis, 2D/3D calibration visualization, performance analysis, and hybrid Gemini + Ollama technical intelligence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

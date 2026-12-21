@@ -1,0 +1,656 @@
+import React, { useMemo, useState } from 'react';
+import {
+  AlertCircle,
+  FileText,
+  FileUp,
+  Loader2,
+  Send,
+  Trash2,
+} from 'lucide-react';
+import type {
+  AIMessage,
+  AITaskType,
+  AppSettings,
+  BinaryFileRecord,
+  TechnicalReport,
+  VehicleEcuRecord,
+} from '../types/ecu';
+import { decideAIRoute } from '../utils/aiRouter';
+import {
+  type BackendHealthStatus,
+  type OllamaStatus,
+  requestDocumentAnalysisAI,
+  requestReportGenerationAI,
+  sendTechnicalReasoning,
+} from '../services/aiService';
+
+interface AIAssistantViewProps {
+  messages: AIMessage[];
+  onAddMessage: (msg: AIMessage) => Promise<void>;
+  onClearMessages: () => Promise<void>;
+  onSaveReport: (report: TechnicalReport) => Promise<void>;
+  onLogAction: (action: string, detail: string, engine?: 'gemini' | 'ollama') => void;
+  settings: AppSettings;
+  backendHealth: BackendHealthStatus | null;
+  ollamaStatus: OllamaStatus | null;
+  isOnline: boolean;
+  activeEcu: VehicleEcuRecord | null;
+  files: BinaryFileRecord[];
+}
+
+type AssistantTab = 'chat' | 'doc-analysis' | 'report';
+
+export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
+  messages,
+  onAddMessage,
+  onClearMessages,
+  onSaveReport,
+  onLogAction,
+  settings,
+  backendHealth,
+  ollamaStatus,
+  isOnline,
+  activeEcu,
+  files,
+}) => {
+  const [tab, setTab] = useState<AssistantTab>('chat');
+  const [taskType, setTaskType] = useState<AITaskType>('advanced_reasoning');
+  const [prompt, setPrompt] = useState('');
+  const [sending, setSending] = useState(false);
+  const [thinkingLevel, setThinkingLevel] = useState(settings.defaultThinkingLevel);
+
+  // Doc analysis state
+  const [docTitle, setDocTitle] = useState('');
+  const [docText, setDocText] = useState('');
+  const [docQuestion, setDocQuestion] = useState('');
+  const [docBase64, setDocBase64] = useState<string | undefined>(undefined);
+  const [docMime, setDocMime] = useState<string | undefined>(undefined);
+  const [docFileName, setDocFileName] = useState<string>('');
+  const [docBusy, setDocBusy] = useState(false);
+  const [docError, setDocError] = useState<{ message: string; actionHint?: string } | null>(null);
+  const [docResult, setDocResult] = useState<{
+    model: string;
+    verificationNotice: string;
+    analysis: {
+      documentTitle: string;
+      ecuReferences: string[];
+      keyTechnicalParameters: { name: string; value: string; unit: string; sourceExcerpt: string }[];
+      safetyLimitsAndWarnings: string[];
+      gapsAndUnverifiedClaims: string[];
+      summary: string;
+    };
+  } | null>(null);
+
+  // Report generation state
+  const [projectName, setProjectName] = useState(
+    activeEcu ? `${activeEcu.brand} ${activeEcu.model} Engineering Review` : 'RAMTi ECU Engineering Report'
+  );
+  const [calNotes, setCalNotes] = useState('');
+  const [perfNotes, setPerfNotes] = useState('All baseline vs comparison curves currently tagged as SIMULATED reference profiles.');
+  const [reportBusy, setReportBusy] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [latestReport, setLatestReport] = useState<TechnicalReport | null>(null);
+
+  const routePreview = useMemo(
+    () =>
+      decideAIRoute({
+        taskType,
+        routingMode: settings.routingMode,
+        isOnline,
+        geminiConfigured: Boolean(backendHealth?.geminiConfigured),
+        ollamaReachable: Boolean(ollamaStatus?.reachable),
+        allowOfflineFallback: settings.allowOfflineFallback,
+        requiresPrivateLocalOnly: taskType === 'private_doc_processing',
+      }),
+    [taskType, settings, isOnline, backendHealth, ollamaStatus]
+  );
+
+  const contextSummary = useMemo(() => {
+    const parts: string[] = [];
+    if (activeEcu) {
+      parts.push(
+        `Active ECU: ${activeEcu.brand} ${activeEcu.model} (${activeEcu.productionYear}) ${activeEcu.engineCode} · ${activeEcu.ecuManufacturer} ${activeEcu.ecuFamily} · Protocol: ${activeEcu.protocol}`
+      );
+    }
+    if (files.length > 0) {
+      parts.push(`Loaded Files: ${files.map((f) => `${f.fileName} (${f.role}, ${f.sizeBytes}B, sha256:${f.sha256.slice(0, 12)})`).join('; ')}`);
+    }
+    return parts.join('\n');
+  }, [activeEcu, files]);
+
+  const handleSendChat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = prompt.trim();
+    if (!trimmed || sending) return;
+
+    const userMsg: AIMessage = {
+      id: `msg-u-${Date.now()}`,
+      role: 'user',
+      content: trimmed,
+      taskType,
+      timestamp: new Date().toISOString(),
+    };
+    await onAddMessage(userMsg);
+    setPrompt('');
+
+    if (!routePreview.allowed || !routePreview.engine) {
+      await onAddMessage({
+        id: `msg-e-${Date.now()}`,
+        role: 'error',
+        content: routePreview.blockedReason || routePreview.reason,
+        taskType,
+        timestamp: new Date().toISOString(),
+      });
+      return;
+    }
+
+    setSending(true);
+    try {
+      const history = messages
+        .filter((m): m is AIMessage & { role: 'user' | 'assistant' } => m.role === 'user' || m.role === 'assistant')
+        .slice(-8)
+        .map((m) => ({ role: m.role, content: m.content }));
+
+      const res = await sendTechnicalReasoning({
+        engine: routePreview.engine,
+        prompt: trimmed,
+        history,
+        contextSummary: contextSummary || undefined,
+        geminiModel: settings.preferredGeminiModel,
+        thinkingLevel,
+        ollamaEndpoint: settings.ollamaEndpoint,
+        ollamaModel: settings.ollamaModel,
+      });
+
+      await onAddMessage({
+        id: `msg-a-${Date.now()}`,
+        role: 'assistant',
+        content: res.text,
+        engineUsed: res.engine,
+        modelUsed: res.model,
+        taskType,
+        timestamp: res.timestamp,
+        verificationNotice: res.verificationNotice,
+      });
+
+      onLogAction('AI Reasoning Query', `Engine: ${res.engine} (${res.model}) · Task: ${taskType}`, res.engine);
+    } catch (err) {
+      const apiErr = err as { message?: string; actionHint?: string };
+      await onAddMessage({
+        id: `msg-e-${Date.now()}`,
+        role: 'error',
+        content: `${apiErr?.message || 'AI request failed.'}${apiErr?.actionHint ? ` — ${apiErr.actionHint}` : ''}`,
+        taskType,
+        timestamp: new Date().toISOString(),
+      });
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleDocUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setDocFileName(file.name);
+    if (!docTitle) setDocTitle(file.name.replace(/\.[^.]+$/, ''));
+
+    const isText = file.type.startsWith('text/') || /\.(txt|md|csv)$/i.test(file.name);
+    if (isText) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        setDocText(String(reader.result || ''));
+        setDocBase64(undefined);
+        setDocMime(undefined);
+      };
+      reader.readAsText(file);
+    } else {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = String(reader.result || '');
+        const base64 = res.includes(',') ? res.split(',')[1] : res;
+        setDocBase64(base64);
+        setDocMime(file.type || 'application/pdf');
+      };
+      reader.readAsDataURL(file);
+    }
+    e.target.value = '';
+  };
+
+  const handleAnalyzeDoc = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setDocError(null);
+    setDocResult(null);
+
+    if (!docTitle.trim() || (!docText.trim() && !docBase64)) {
+      setDocError({ message: 'Enter a document title and paste text or upload a PDF/image/text document.' });
+      return;
+    }
+
+    setDocBusy(true);
+    try {
+      const response = await requestDocumentAnalysisAI({
+        title: docTitle.trim(),
+        textContent: docText.trim() || undefined,
+        fileMimeType: docMime,
+        fileBase64: docBase64,
+        focusQuestion: docQuestion.trim() || undefined,
+        model: settings.preferredGeminiModel,
+      });
+      setDocResult(response);
+      onLogAction('ECU Documentation Analysis', `Analyzed "${docTitle.trim()}" via Gemini (${response.model})`, 'gemini');
+    } catch (err) {
+      const apiErr = err as { message?: string; actionHint?: string };
+      setDocError({
+        message: apiErr?.message || 'Document analysis request failed.',
+        actionHint: apiErr?.actionHint,
+      });
+    } finally {
+      setDocBusy(false);
+    }
+  };
+
+  const handleGenerateReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setReportError(null);
+    setReportBusy(true);
+    try {
+      const res = await requestReportGenerationAI({
+        projectName: projectName.trim() || 'RAMTi ECU Engineering Report',
+        vehicleSummary: activeEcu
+          ? `${activeEcu.brand} ${activeEcu.model} (${activeEcu.productionYear}) · ${activeEcu.engineCode} (${activeEcu.fuelType})`
+          : 'Not specified',
+        ecuSummary: activeEcu
+          ? `${activeEcu.ecuManufacturer} ${activeEcu.ecuFamily} · Protocol: ${activeEcu.protocol} · Ref: ${activeEcu.sourceReference}`
+          : 'Not specified',
+        fileHashes: files.map((f) => `${f.fileName}: ${f.sha256}`),
+        calibrationNotes: calNotes,
+        performanceSummary: perfNotes,
+        model: settings.preferredGeminiModel,
+      });
+
+      const report: TechnicalReport = {
+        id: `rep-${Date.now()}`,
+        title: projectName.trim() || 'RAMTi ECU Engineering Report',
+        createdAt: res.timestamp,
+        engineUsed: res.engine,
+        modelUsed: res.model,
+        projectName: projectName.trim(),
+        fileHashes: files.map((f) => f.sha256),
+        contentMarkdown: res.text,
+        verificationStatus: 'draft-requires-review',
+      };
+      await onSaveReport(report);
+      setLatestReport(report);
+      onLogAction('Generated Technical Report', `${report.title} via Gemini (${res.model})`, 'gemini');
+    } catch (err) {
+      const apiErr = err as { message?: string };
+      setReportError(apiErr?.message || 'Report generation failed.');
+    } finally {
+      setReportBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-5">
+        <div>
+          <h1 className="text-2xl font-bold text-[#E6EBF2]">AI Assistant & Intelligent Router</h1>
+          <p className="mt-1 text-sm text-[#9BA6B8]">
+            Google Gemini handles primary advanced reasoning, multimodal documentation, and structured calibration reviews. Ollama handles local offline/private tasks.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-1 rounded-md border border-white/10 bg-[#131820] p-1">
+          {([
+            ['chat', 'Technical Reasoning'],
+            ['doc-analysis', 'Doc Analysis'],
+            ['report', 'Report Generator'],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setTab(key)}
+              className={`rounded px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                tab === key ? 'bg-[#C83333] text-white' : 'text-[#9BA6B8] hover:text-white'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Live Routing Policy Summary */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/10 bg-[#131820] px-4 py-3 text-xs">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[#9BA6B8]">
+          <span>
+            Mode: <strong className="text-[#E6EBF2] capitalize">{settings.routingMode}</strong>
+          </span>
+          <span className="text-white/20">·</span>
+          <span>
+            Active Route:{' '}
+            <strong className={routePreview.allowed ? 'text-[#E6EBF2]' : 'text-amber-400'}>
+              {routePreview.allowed
+                ? routePreview.engine === 'gemini'
+                  ? `Google Gemini (${settings.preferredGeminiModel})`
+                  : `Ollama Local (${settings.ollamaModel})`
+                : 'Blocked (no silent substitution)'}
+            </strong>
+          </span>
+          <span className="text-white/20">·</span>
+          <span>{routePreview.reason}</span>
+        </div>
+
+        {tab === 'chat' && messages.length > 0 && (
+          <button
+            type="button"
+            onClick={onClearMessages}
+            className="inline-flex items-center gap-1 text-[#6C788B] hover:text-red-400 whitespace-nowrap"
+          >
+            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+            Clear Thread
+          </button>
+        )}
+      </div>
+
+      {tab === 'chat' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <select
+              aria-label="Select AI Task Type"
+              value={taskType}
+              onChange={(e) => setTaskType(e.target.value as AITaskType)}
+              className="rounded-md border border-white/12 bg-[#131820] px-3 py-1.5 text-xs text-[#E6EBF2]"
+            >
+              <option value="advanced_reasoning">Advanced Technical Reasoning (Gemini default)</option>
+              <option value="ecu_identification">ECU Identification Assistance (Gemini)</option>
+              <option value="offline_local_qa">Offline / Local Engineering Q&A (Ollama preferred)</option>
+              <option value="private_doc_processing">Private Local-Only Processing (Ollama strictly)</option>
+            </select>
+
+            <select
+              aria-label="Gemini Reasoning Depth"
+              value={thinkingLevel}
+              onChange={(e) => setThinkingLevel(e.target.value as AppSettings['defaultThinkingLevel'])}
+              className="rounded-md border border-white/12 bg-[#131820] px-3 py-1.5 text-xs text-[#E6EBF2]"
+            >
+              <option value="low">Depth: Low (fast)</option>
+              <option value="medium">Depth: Medium (balanced)</option>
+              <option value="high">Depth: High (deep reasoning)</option>
+            </select>
+          </div>
+
+          <div className="min-h-[340px] max-h-[500px] overflow-y-auto space-y-4 rounded-lg border border-white/10 bg-[#131820] p-5">
+            {messages.length === 0 ? (
+              <div className="py-12 text-center">
+                <p className="text-sm font-medium text-[#E6EBF2]">Ask an Automotive ECU Engineering Question</p>
+                <p className="mt-1.5 text-xs text-[#9BA6B8] max-w-lg mx-auto">
+                  Examples: Bosch EDC17C46 TriCore boot reading safety, gasoline torque-model vs load-based ignition strategies, or common-rail diesel boost/smoke-limiter relationships.
+                </p>
+              </div>
+            ) : (
+              messages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={`rounded-lg p-4 text-sm ${
+                    msg.role === 'user'
+                      ? 'ml-auto max-w-[85%] bg-[#1A212C] text-[#E6EBF2] border border-white/10'
+                      : msg.role === 'error'
+                      ? 'max-w-[92%] bg-red-950/30 text-red-200 border border-red-500/30'
+                      : 'max-w-[92%] bg-[#0C0F14] text-[#E6EBF2] border border-white/10'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-[11px] text-[#9BA6B8]">
+                    <span className="font-semibold">
+                      {msg.role === 'user'
+                        ? 'Engineer'
+                        : msg.role === 'error'
+                        ? 'Routing / API Notice'
+                        : msg.engineUsed === 'gemini'
+                        ? `Google Gemini · ${msg.modelUsed}`
+                        : `Ollama Local AI · ${msg.modelUsed}`}
+                    </span>
+                    <span className="font-mono tabular-nums text-[#6C788B]">
+                      {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+                  <div className="whitespace-pre-wrap leading-relaxed text-[13px]">{msg.content}</div>
+                  {msg.verificationNotice && (
+                    <p className="mt-3 pt-2 border-t border-white/8 text-[11px] text-[#6C788B]">
+                      {msg.verificationNotice}
+                    </p>
+                  )}
+                </div>
+              ))
+            )}
+            {sending && (
+              <div className="flex items-center gap-2 text-xs text-[#9BA6B8]">
+                <Loader2 className="w-4 h-4 animate-spin text-[#C83333]" />
+                Processing request through {routePreview.engine === 'ollama' ? 'local Ollama' : 'Google Gemini backend'}...
+              </div>
+            )}
+          </div>
+
+          <form onSubmit={handleSendChat} className="flex gap-2">
+            <input
+              type="text"
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              placeholder="Enter technical question, troubleshooting symptom, or calibration query..."
+              className="flex-1 rounded-md border border-white/12 bg-[#131820] px-4 py-2.5 text-sm text-[#E6EBF2] placeholder:text-[#6C788B] focus:border-[#C83333] focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={sending || !prompt.trim()}
+              className="inline-flex items-center gap-2 rounded-md bg-[#C83333] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#DC3C3C] disabled:opacity-50 whitespace-nowrap"
+            >
+              <Send className="w-3.5 h-3.5" aria-hidden="true" />
+              Send
+            </button>
+          </form>
+        </div>
+      )}
+
+      {tab === 'doc-analysis' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form onSubmit={handleAnalyzeDoc} className="lg:col-span-5 space-y-4 rounded-lg border border-white/10 bg-[#131820] p-5">
+            <div>
+              <label htmlFor="doc-title" className="block text-xs font-medium text-[#9BA6B8]">Document Title</label>
+              <input
+                id="doc-title"
+                type="text"
+                value={docTitle}
+                onChange={(e) => setDocTitle(e.target.value)}
+                placeholder="e.g. Bosch EDC17C46 Pinout / Datasheet Excerpt"
+                className="mt-1.5 w-full rounded-md border border-white/12 bg-[#0C0F14] px-3 py-2 text-xs text-[#E6EBF2]"
+              />
+            </div>
+
+            <div>
+              <label className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-white/20 bg-[#0C0F14] px-4 py-3 text-xs font-medium text-[#E6EBF2] hover:border-[#C83333]/60 transition-colors">
+                <FileUp className="w-4 h-4 text-[#C83333]" aria-hidden="true" />
+                {docFileName ? `Attached: ${docFileName}` : 'Upload PDF, Image, TXT, MD, or CSV'}
+                <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv" onChange={handleDocUpload} className="hidden" />
+              </label>
+            </div>
+
+            <div>
+              <label htmlFor="doc-text" className="block text-xs font-medium text-[#9BA6B8]">Or Paste Technical Excerpt</label>
+              <textarea
+                id="doc-text"
+                rows={6}
+                value={docText}
+                onChange={(e) => setDocText(e.target.value)}
+                placeholder="Paste verified specification text, diagnostic bulletins, or parameter notes..."
+                className="mt-1.5 w-full rounded-md border border-white/12 bg-[#0C0F14] px-3 py-2 text-xs font-mono text-[#E6EBF2]"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="doc-focus" className="block text-xs font-medium text-[#9BA6B8]">Focus Question (Optional)</label>
+              <input
+                id="doc-focus"
+                type="text"
+                value={docQuestion}
+                onChange={(e) => setDocQuestion(e.target.value)}
+                placeholder="e.g. Extract max rail pressure and voltage thresholds"
+                className="mt-1.5 w-full rounded-md border border-white/12 bg-[#0C0F14] px-3 py-2 text-xs text-[#E6EBF2]"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={docBusy}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-[#C83333] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#DC3C3C] disabled:opacity-60"
+            >
+              {docBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
+              {docBusy ? 'Analyzing Document...' : 'Analyze Documentation with Gemini'}
+            </button>
+          </form>
+
+          <div className="lg:col-span-7">
+            {docError && (
+              <div className="rounded-lg border border-red-500/35 bg-red-950/30 p-4 text-xs text-red-200 flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold">{docError.message}</p>
+                  {docError.actionHint && <p className="mt-1 text-[#9BA6B8]">{docError.actionHint}</p>}
+                </div>
+              </div>
+            )}
+
+            {!docResult && !docError && (
+              <div className="flex min-h-[340px] flex-col items-center justify-center rounded-lg border border-white/10 bg-[#131820] p-8 text-center">
+                <FileText className="w-8 h-8 text-[#6C788B]" aria-hidden="true" />
+                <p className="mt-3 text-sm font-medium text-[#E6EBF2]">Traceable Document Extraction</p>
+                <p className="mt-1.5 max-w-md text-xs text-[#9BA6B8]">
+                  Extracts verifiable ECU references, numeric parameters with units and excerpts, safety warnings, and explicit missing-data gaps without inventing specs.
+                </p>
+              </div>
+            )}
+
+            {docResult && (
+              <div className="space-y-4 rounded-lg border border-white/10 bg-[#131820] p-6 text-xs">
+                <div className="border-b border-white/10 pb-3">
+                  <h2 className="text-base font-semibold text-[#E6EBF2]">{docResult.analysis.documentTitle}</h2>
+                  <p className="mt-1 text-[#9BA6B8]">Extracted by Google Gemini ({docResult.model})</p>
+                </div>
+                <p className="text-sm leading-relaxed text-[#E6EBF2]">{docResult.analysis.summary}</p>
+                {docResult.analysis.keyTechnicalParameters.length > 0 && (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead className="border-b border-white/10 text-[#9BA6B8]">
+                        <tr>
+                          <th className="py-2 pr-3">Parameter</th>
+                          <th className="py-2 pr-3">Value</th>
+                          <th className="py-2 pr-3">Source Excerpt</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/8">
+                        {docResult.analysis.keyTechnicalParameters.map((p, i) => (
+                          <tr key={i}>
+                            <td className="py-2 pr-3 text-[#E6EBF2] font-medium">{p.name}</td>
+                            <td className="py-2 pr-3 font-mono tabular-nums text-[#E6EBF2]">{p.value} {p.unit}</td>
+                            <td className="py-2 pr-3 text-[#9BA6B8]">{p.sourceExcerpt}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                  <div>
+                    <h3 className="font-semibold text-red-400">Safety Limits & Warnings</h3>
+                    <ul className="mt-1.5 space-y-1 text-[#E6EBF2] list-disc list-inside">
+                      {docResult.analysis.safetyLimitsAndWarnings.map((w, i) => <li key={i}>{w}</li>)}
+                    </ul>
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-amber-400">Gaps & Unverified Claims</h3>
+                    <ul className="mt-1.5 space-y-1 text-[#E6EBF2] list-disc list-inside">
+                      {docResult.analysis.gapsAndUnverifiedClaims.map((g, i) => <li key={i}>{g}</li>)}
+                    </ul>
+                  </div>
+                </div>
+                <p className="text-[11px] text-[#6C788B] border-t border-white/8 pt-3">{docResult.verificationNotice}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {tab === 'report' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form onSubmit={handleGenerateReport} className="lg:col-span-5 space-y-4 rounded-lg border border-white/10 bg-[#131820] p-5">
+            <div>
+              <label htmlFor="rep-name" className="block text-xs font-medium text-[#9BA6B8]">Project / Report Title</label>
+              <input
+                id="rep-name"
+                type="text"
+                value={projectName}
+                onChange={(e) => setProjectName(e.target.value)}
+                className="mt-1.5 w-full rounded-md border border-white/12 bg-[#0C0F14] px-3 py-2 text-xs text-[#E6EBF2]"
+              />
+            </div>
+            <div>
+              <label htmlFor="rep-cal" className="block text-xs font-medium text-[#9BA6B8]">Calibration Observations</label>
+              <textarea
+                id="rep-cal"
+                rows={4}
+                value={calNotes}
+                onChange={(e) => setCalNotes(e.target.value)}
+                placeholder="Notes on inspected maps, axes, delta limits, or unverified regions..."
+                className="mt-1.5 w-full rounded-md border border-white/12 bg-[#0C0F14] px-3 py-2 text-xs text-[#E6EBF2]"
+              />
+            </div>
+            <div>
+              <label htmlFor="rep-perf" className="block text-xs font-medium text-[#9BA6B8]">Performance Data Classification Notes</label>
+              <textarea
+                id="rep-perf"
+                rows={3}
+                value={perfNotes}
+                onChange={(e) => setPerfNotes(e.target.value)}
+                className="mt-1.5 w-full rounded-md border border-white/12 bg-[#0C0F14] px-3 py-2 text-xs text-[#E6EBF2]"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={reportBusy}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-[#C83333] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#DC3C3C] disabled:opacity-60"
+            >
+              {reportBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
+              {reportBusy ? 'Generating Report...' : 'Generate Traceable Report'}
+            </button>
+            {reportError && <p className="text-xs text-red-400">{reportError}</p>}
+          </form>
+
+          <div className="lg:col-span-7 rounded-lg border border-white/10 bg-[#131820] p-6">
+            {latestReport ? (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+                  <div>
+                    <h2 className="text-base font-semibold text-[#E6EBF2]">{latestReport.title}</h2>
+                    <p className="text-xs text-[#9BA6B8]">
+                      Google Gemini ({latestReport.modelUsed}) · Saved to Local IndexedDB
+                    </p>
+                  </div>
+                </div>
+                <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-[#E6EBF2]">
+                  {latestReport.contentMarkdown}
+                </pre>
+              </div>
+            ) : (
+              <div className="flex min-h-[280px] flex-col items-center justify-center text-center">
+                <FileText className="w-8 h-8 text-[#6C788B]" aria-hidden="true" />
+                <p className="mt-3 text-sm font-medium text-[#E6EBF2]">Engineering Report Builder</p>
+                <p className="mt-1.5 max-w-md text-xs text-[#9BA6B8]">
+                  Generates a structured technical report including active ECU verification status, SHA-256 digests, and strict Measured vs Calculated vs Simulated labeling.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
